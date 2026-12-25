@@ -9,7 +9,10 @@ import {AsyncIterableUtil} from '../util/AsyncIterableUtil.js';
 
 import {ariaQuerySelectorAll} from './ARIAQuerySelector.js';
 import {customQuerySelectors} from './CustomQuerySelector.js';
-import {textQuerySelectorAll} from './TextQuerySelector.js';
+import {
+  normalizedTextQuerySelectorAll,
+  textQuerySelectorAll,
+} from './TextQuerySelector.js';
 import {pierce, pierceAll} from './util.js';
 import {xpathQuerySelectorAll} from './XPathQuerySelector.js';
 
@@ -102,7 +105,13 @@ class PQueryEngine {
           this.elements = AsyncIterableUtil.flatMap(
             this.elements,
             async function* (element) {
-              if (!element.parentElement) {
+              // The parent of a direct child of a shadow root is the shadow root,
+              // which is not an element and is represented by `:host`.
+              const parent =
+                element.parentNode instanceof ShadowRoot
+                  ? element.parentNode
+                  : element.parentElement;
+              if (!parent) {
                 if (!isQueryableNode(element)) {
                   return;
                 }
@@ -111,14 +120,15 @@ class PQueryEngine {
               }
 
               let index = 0;
-              for (const child of element.parentElement.children) {
+              for (const child of parent.children) {
                 ++index;
                 if (child === element) {
                   break;
                 }
               }
-              yield* element.parentElement.querySelectorAll(
-                `:scope>:nth-child(${index})${selector}`,
+              const scope = parent instanceof ShadowRoot ? ':host' : ':scope';
+              yield* parent.querySelectorAll(
+                `${scope}>:nth-child(${index})${selector}`,
               );
             },
           );
@@ -130,6 +140,9 @@ class PQueryEngine {
             switch (selector.name) {
               case 'text':
                 yield* textQuerySelectorAll(element, selector.value);
+                break;
+              case 'text-normalized':
+                yield* normalizedTextQuerySelectorAll(element, selector.value);
                 break;
               case 'xpath':
                 yield* xpathQuerySelectorAll(element, selector.value);

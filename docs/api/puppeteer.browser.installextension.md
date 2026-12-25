@@ -4,13 +4,16 @@ sidebar_label: Browser.installExtension
 
 # Browser.installExtension() method
 
-Installs an extension and returns the ID. In Chrome, this is only available if the browser was created using `pipe: true` and the `--enable-unsafe-extension-debugging` flag is set.
+Installs an extension and returns the corresponding [Extension](./puppeteer.extension.md).
 
 ### Signature
 
 ```typescript
 class Browser {
-  abstract installExtension(path: string): Promise<string>;
+  abstract installExtension(
+    path: string,
+    options?: ExtensionInstallOptions,
+  ): Promise<Extension>;
 }
 ```
 
@@ -40,8 +43,25 @@ string
 </td><td>
 
 </td></tr>
+<tr><td>
+
+options
+
+</td><td>
+
+[ExtensionInstallOptions](./puppeteer.extensioninstalloptions.md)
+
+</td><td>
+
+_(Optional)_
+
+</td></tr>
 </tbody></table>
 
 **Returns:**
 
-Promise&lt;string&gt;
+Promise&lt;[Extension](./puppeteer.extension.md)&gt;
+
+## Remarks
+
+In WebDriver BiDi only [Extension.id](./puppeteer.extension.md#id) and [Extension.path](./puppeteer.extension.md#path) are populated.

@@ -36,13 +36,19 @@ Puppeteer's configuration files and environment variables are ignored by `puppet
 Configuration files are the **recommended** choice for configuring Puppeteer.
 Puppeteer will look up the file tree for any of the following formats:
 
-- `.puppeteerrc.cjs`,
-- `.puppeteerrc.js`,
-- `.puppeteerrc` (YAML/JSON),
-- `.puppeteerrc.json`,
-- `.puppeteerrc.yaml`,
-- `puppeteer.config.js`, and
+- `package.json`
+- `.config/puppeteer.config.cjs`
+- `.config/puppeteer.config.js`
+- `.config/puppeteerrc.cjs`
+- `.config/puppeteerrc.js`
+- `.config/puppeteerrc.json`
+- `.config/puppeteerrc` (JSON)
+- `.puppeteerrc.cjs`
+- `.puppeteerrc.js`
+- `.puppeteerrc.json`
+- `.puppeteerrc` (JSON)
 - `puppeteer.config.cjs`
+- `puppeteer.config.js`
 
 See the [`Configuration`](../api/puppeteer.configuration) interface for possible
 options.
@@ -67,11 +73,11 @@ without the need to run multiple commands.
 
 Update the Puppeteer configuration file:
 
-```js title="project-directory/.puppeteerrc.cjs"
+```js title="project-directory/.puppeteerrc.js"
 /**
  * @type {import("puppeteer").Configuration}
  */
-module.exports = {
+export default {
   // Download Chrome (default `skipDownload: false`).
   chrome: {
     skipDownload: false,
@@ -97,24 +103,17 @@ globally cache browsers between installation. This can cause problems if
 following configuration can solve this issue (reinstall `puppeteer` to take
 effect):
 
-```js title="project-directory/.puppeteerrc.cjs"
-const {join} = require('path');
+```js title="project-directory/.puppeteerrc.js"
+import {join} from 'path';
 
 /**
  * @type {import("puppeteer").Configuration}
  */
-module.exports = {
+export default {
   // Changes the cache location for Puppeteer.
-  cacheDirectory: join(__dirname, '.cache', 'puppeteer'),
+  cacheDirectory: join(import.meta.dirname, '.cache', 'puppeteer'),
 };
 ```
-
-:::note
-
-Notice this is only possible with CommonJS configuration files as information
-about the ambient environment is needed (in this case, `__dirname`).
-
-:::
 
 ## Environment variables
 
@@ -128,5 +127,30 @@ The following options are _environment-only_ options
 - `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` - defines HTTP proxy settings that are
   used to download and run the browser.
 
+:::note
+
+To use a proxy for downloading browsers, you must have the `proxy-agent` package
+installed as an optional peer dependency.
+
+:::
+
 All other options can be found in the documentation for the
 [`Configuration`](../api/puppeteer.configuration) interface.
+
+### Custom certificates
+
+Browsers are downloaded using the Node.js HTTPS client, so the standard Node.js
+TLS environment variables apply. This is useful if downloads go through a
+corporate proxy or mirror that uses a custom certificate authority (CA):
+
+- `NODE_EXTRA_CA_CERTS` - path to a PEM file with additional CA certificates to
+  trust, for example `NODE_EXTRA_CA_CERTS=/path/to/ca.pem npm install puppeteer`.
+- `NODE_TLS_REJECT_UNAUTHORIZED=0` - disables certificate verification
+  entirely. This is insecure and should only be used as a last resort.
+
+:::note
+
+By default, Node.js does not read `SSL_CERT_FILE` or `SSL_CERT_DIR`, so setting
+them has no effect on browser downloads.
+
+:::

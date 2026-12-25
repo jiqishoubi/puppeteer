@@ -113,6 +113,24 @@ Description
 </th></tr></thead>
 <tbody><tr><td>
 
+<span id="_asyncdisposesymbol_">[\[asyncDisposeSymbol\]()](./puppeteer.browsercontext._asyncdisposesymbol_.md)</span>
+
+</td><td>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="_disposesymbol_">[\[disposeSymbol\]()](./puppeteer.browsercontext._disposesymbol_.md)</span>
+
+</td><td>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
 <span id="browser">[browser()](./puppeteer.browsercontext.browser.md)</span>
 
 </td><td>
@@ -198,9 +216,15 @@ Creates a new [page](./puppeteer.page.md) in this [browser context](./puppeteer.
 
 </td><td>
 
+`deprecated`
+
 </td><td>
 
 Grants this [browser context](./puppeteer.browsercontext.md) the given `permissions` within the given `origin`.
+
+**Deprecated:**
+
+in favor of [BrowserContext.setPermission()](./puppeteer.browsercontext.setpermission.md).
 
 </td></tr>
 <tr><td>
@@ -231,6 +255,17 @@ Sets a cookie in the browser context.
 </td></tr>
 <tr><td>
 
+<span id="setpermission">[setPermission(origin, permissions)](./puppeteer.browsercontext.setpermission.md)</span>
+
+</td><td>
+
+</td><td>
+
+Sets the permission for a specific origin.
+
+</td></tr>
+<tr><td>
+
 <span id="targets">[targets()](./puppeteer.browsercontext.targets.md)</span>
 
 </td><td>
@@ -238,6 +273,10 @@ Sets a cookie in the browser context.
 </td><td>
 
 Gets all active [targets](./puppeteer.target.md) inside this [browser context](./puppeteer.browsercontext.md).
+
+**Remarks:**
+
+With CDP, this includes `"tab"` targets and targets with a [subtype](./puppeteer.target.subtype.md), such as prerendered pages.
 
 </td></tr>
 <tr><td>
@@ -251,6 +290,10 @@ Gets all active [targets](./puppeteer.target.md) inside this [browser context](.
 Waits until a [target](./puppeteer.target.md) matching the given `predicate` appears and returns it.
 
 This will look all open [browser contexts](./puppeteer.browsercontext.md).
+
+**Remarks:**
+
+With CDP, a tab has a `"tab"` target and a `"page"` target with the same URL, and a prerendered page has a `"page"` target with the `"prerender"` [subtype](./puppeteer.target.subtype.md). Check the type and the subtype in the predicate, as the example shows.
 
 </td></tr>
 </tbody></table>

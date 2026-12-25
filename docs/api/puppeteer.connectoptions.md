@@ -58,6 +58,82 @@ Whether to ignore HTTPS errors during navigation.
 </td></tr>
 <tr><td>
 
+<span id="allowlist">allowlist</span>
+
+</td><td>
+
+`optional`
+
+</td><td>
+
+string\[\]
+
+</td><td>
+
+**_(Experimental)_** A list of URL patterns to allow.
+
+**Requires Chrome 149+.**
+
+This option allows you to restrict the browser from accessing any URLs except for those that match the patterns in the allowList. It uses the standard \[URLPattern\](https://urlpattern.spec.whatwg.org/) API to match URLs.
+
+When connecting to an existing browser, Puppeteer will silently detach from any already open targets that violate the patterns.
+
+For any network requests made by the browser (including navigations and subresources like images or scripts), the request will fail with an error if the URL does not match any pattern in the allowlist.
+
+**Remarks:**
+
+Currently only supported for Chrome.
+
+The feature works while Puppeteer is attached to the CDP targets. It intercepts requests in the network service in Chrome. Chrome may perform some network access in other ways or some web features may omit the network service. The feature is meant as an additional guardrails to LLM-based usage under Puppeteer control and not a complete network sandbox. For complete network sandboxing, we recommend using container/OS-level sandbox mechanism.
+
+To enforce the patterns for requests made by service workers (including requests they forward on behalf of controlled pages), Puppeteer stays attached to every service worker while this option is set. As a consequence, the browser never idle-terminates service workers.
+
+URL patterns do not apply to WebRTC and other P2P traffic because this traffic has no URL. When you set an allowlist, Puppeteer sets `blockP2P` (requires Chrome 161+). This blocks all WebRTC and P2P traffic, including peer connections and STUN/TURN requests over UDP and TCP. An allowlist pattern cannot allow this traffic.
+
+Cannot be used along with [ConnectOptions.blocklist](./puppeteer.connectoptions.md#blocklist).
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="blocklist">blocklist</span>
+
+</td><td>
+
+`optional`
+
+</td><td>
+
+string\[\]
+
+</td><td>
+
+**_(Experimental)_** A list of URL patterns to block.
+
+This option allows you to restrict the browser from accessing specific URLs or origins. It uses the standard \[URLPattern\](https://urlpattern.spec.whatwg.org/) API to match URLs.
+
+When connecting to an existing browser, Puppeteer will silently detach from any already open targets that violate the patterns.
+
+For any network requests made by the browser (including navigations and subresources like images or scripts), the request will fail with an error if the URL matches a blocked pattern.
+
+**Remarks:**
+
+Currently only supported for Chrome.
+
+The feature works while Puppeteer is attached to the CDP targets. It intercepts requests in the network service in Chrome. Chrome may perform some network access in other ways or some web features may omit the network service. The feature is meant as an additional guardrails to LLM-based usage under Puppeteer control and not a complete network sandbox. For complete network sandboxing, we recommend using container/OS-level sandbox mechanism.
+
+To enforce the patterns for requests made by service workers (including requests they forward on behalf of controlled pages), Puppeteer stays attached to every service worker while this option is set. As a consequence, the browser never idle-terminates service workers.
+
+URL patterns do not apply to WebRTC and other P2P traffic because this traffic has no URL. When you set a blocklist, Puppeteer sets `blockP2P` (requires Chrome 161+). This blocks all WebRTC and P2P traffic, including peer connections and STUN/TURN requests over UDP and TCP.
+
+Cannot be used along with [ConnectOptions.allowlist](./puppeteer.connectoptions.md#allowlist).
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
 <span id="browserurl">browserURL</span>
 
 </td><td>
@@ -201,7 +277,7 @@ Whether to handle the DevTools windows as pages in Puppeteer. Supported only in 
 
 </td><td>
 
-`optional`
+`optional, deprecated`
 
 </td><td>
 
@@ -211,9 +287,53 @@ Record&lt;string, string&gt;
 
 Headers to use for the web socket connection.
 
+**Deprecated:**
+
+Use [WsOptions.headers](./puppeteer.wsoptions.md#headers) via [ConnectOptions.wsOptions](./puppeteer.connectoptions.md#wsoptions) instead. When both are set, `wsOptions.headers` wins.
+
 **Remarks:**
 
 Only works in the Node.js environment.
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="issuesenabled">issuesEnabled</span>
+
+</td><td>
+
+`optional`
+
+</td><td>
+
+boolean
+
+</td><td>
+
+**_(Experimental)_** Experimental setting to disable monitoring issue events by default.
+
+</td><td>
+
+`true`
+
+</td></tr>
+<tr><td>
+
+<span id="logger">logger</span>
+
+</td><td>
+
+`optional`
+
+</td><td>
+
+[Logger](./puppeteer.logger.md)
+
+</td><td>
+
+**_(Experimental)_** When provided, Puppeteer calls the logger with a debug channel prefix [DebugPrefix](./puppeteer.debugprefix.md). If the logger returns a [LoggerFunction](./puppeteer.loggerfunction.md), Puppeteer uses it to log details for that channel.
 
 </td><td>
 
@@ -318,7 +438,7 @@ Slows down Puppeteer operations by the specified amount of milliseconds to aid d
 
 </td><td>
 
-Callback to decide if Puppeteer should connect to a given target or not.
+Callback to decide if Puppeteer should connect to a given target or not. Supported only with CDP.
 
 </td><td>
 
@@ -336,6 +456,29 @@ Callback to decide if Puppeteer should connect to a given target or not.
 [ConnectionTransport](./puppeteer.connectiontransport.md)
 
 </td><td>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="wsoptions">wsOptions</span>
+
+</td><td>
+
+`optional`
+
+</td><td>
+
+[WsOptions](./puppeteer.wsoptions.md)
+
+</td><td>
+
+Options for the WebSocket connection to the browser.
+
+**Remarks:**
+
+Only used in the Node.js environment. The browser build has no ping frame API, so the keep-alive options are ignored there.
 
 </td><td>
 

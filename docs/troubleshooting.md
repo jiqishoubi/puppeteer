@@ -26,30 +26,50 @@ on Windows), but occasionally the home directory may not be available. In this
 case, we provide the `PUPPETEER_CACHE_DIR` variable which allows you to change
 the installation directory.
 
-For example,
+For example:
 
 ```bash npm2yarn
 PUPPETEER_CACHE_DIR=$(pwd) npm install puppeteer
 PUPPETEER_CACHE_DIR=$(pwd) node <script-path>
 ```
 
-You can also create a configuration file named `.puppeteerrc.cjs` (or
-`puppeteer.config.cjs`) at the root of your application with the contents
+You can also create a configuration file named `.puppeteerrc.js` (or
+`puppeteer.config.js`) at the root of your application with the contents
 
 ```js
-const {join} = require('path');
+import {join} from 'path';
 
 /**
  * @type {import("puppeteer").Configuration}
  */
-module.exports = {
-  cacheDirectory: join(__dirname, '.cache', 'puppeteer'),
+export default {
+  cacheDirectory: join(import.meta.dirname, '.cache', 'puppeteer'),
 };
 ```
 
 You will need to reinstall `puppeteer` in order for the configuration to take
 effect. See [Configuring Puppeteer](./guides/configuration) for more
 information.
+
+### Blocked install scripts
+
+If you are using a package manager that blocks dependency install scripts by default (such as npm under the new [RFC](https://github.com/npm/rfcs/pull/868), pnpm, Yarn Berry, Bun, or Deno), the postinstall script that automatically downloads the browser will not run.
+
+To manually download the required browsers, run:
+
+```bash npm2yarn
+npx puppeteer browsers install
+```
+
+Alternatively, you can opt back in to running the postinstall scripts by updating your project's `package.json` (for npm):
+
+```json
+{
+  "allowScripts": {
+    "puppeteer": true
+  }
+}
+```
 
 ## `net::ERR_BLOCKED_BY_CLIENT` when navigating to an HTTP URL in Chrome
 
@@ -77,7 +97,7 @@ const browser = await puppeteer.launch({
 
 ## Chrome doesn't launch on Windows
 
-Some [chrome policies](https://support.google.com/chrome/a/answer/7532015) might
+Some [Chrome policies](https://support.google.com/chrome/a/answer/7532015) might
 enforce running Chrome/Chromium with certain extensions.
 
 Puppeteer passes `--disable-extensions` flag by default and will fail to launch
@@ -122,7 +142,7 @@ as one from the
 
 :::
 
-See https://bit.ly/31yqMJR for more details.
+See the [Chromium LPAC file system permissions documentation](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/design/sandbox.md#lpac-file-system-permissions) for more details.
 
 ## Chrome doesn't launch on Linux
 
@@ -131,14 +151,6 @@ Make sure all the necessary dependencies are installed. You can run `ldd chrome
 common ones are provided below. Also, see
 https://source.chromium.org/chromium/chromium/src/+/main:chrome/installer/linux/debian/dist_package_versions.json
 for the up-to-date list of dependencies declared by the Chrome installer.
-
-:::caution
-
-Chrome currently does not provide arm64 binaries for Linux.
-There are only arm64 binaries for Mac ARM.
-That means that Linux binaries downloaded by default will not work on Linux arm64.
-
-:::
 
 <details>
 <summary>Debian (e.g. Ubuntu) Dependencies</summary>
@@ -370,7 +382,7 @@ already have installed.
 Running Puppeteer smoothly on CircleCI requires the following steps:
 
 1. Start with a
-   [NodeJS image](https://circleci.com/docs/2.0/circleci-images/#nodejs) in your
+   [NodeJS image](https://circleci.com/docs/guides/execute/circleci-images/) in your
    config like so:
    ```yaml
    docker:
@@ -380,11 +392,11 @@ Running Puppeteer smoothly on CircleCI requires the following steps:
    ```
 1. Dependencies like `libXtst6` probably need to be installed via `apt-get`, so
    use the
-   [threetreeslight/puppeteer](https://circleci.com/orbs/registry/orb/threetreeslight/puppeteer)
+   [threetreeslight/puppeteer](https://circleci.com/developer/orbs/orb/threetreeslight/puppeteer)
    orb
-   ([instructions](https://circleci.com/orbs/registry/orb/threetreeslight/puppeteer#quick-start)),
+   ([instructions](https://circleci.com/developer/orbs/orb/threetreeslight/puppeteer)),
    or paste parts of its
-   [source](https://circleci.com/orbs/registry/orb/threetreeslight/puppeteer#orb-source)
+   [source](https://circleci.com/developer/orbs/orb/threetreeslight/puppeteer)
    into your own config.
 1. Lastly, if you’re using Puppeteer through Jest, then you may encounter an
    error spawning child processes:
@@ -478,9 +490,38 @@ the command:
 There's a full example at https://github.com/ebidel/try-puppeteer that shows how
 to run this Dockerfile from a webserver running on App Engine Flex (Node).
 
+### Running in read-only containers
+
+Chrome writes profile, configuration, and cache files during startup. In a
+read-only container, or in a container that only mounts specific writable
+locations, make sure those paths point to writable directories. Otherwise Chrome
+can fail before Puppeteer connects; one common error is
+`chrome_crashpad_handler: --database is required`.
+
+If your container provides a writable `/tmp`, point Chrome's XDG config and cache
+locations there:
+
+```Dockerfile
+ENV XDG_CONFIG_HOME=/tmp/.chromium
+ENV XDG_CACHE_HOME=/tmp/.chromium
+```
+
+Puppeteer also needs a writable user data directory. By default Puppeteer creates
+a temporary profile under the operating system temporary directory, but you can
+set an explicit location if needed:
+
+```ts
+const browser = await puppeteer.launch({
+  userDataDir: '/tmp/.puppeteer-profile',
+});
+```
+
+Alternatively, mount these directories as writable volumes and make sure the user
+running Chrome owns them.
+
 ### Running on Alpine
 
-Note that Chrome [does not support Alpine out of the box](https://support.google.com/chrome/a/answer/7100626?hl=en#:~:text=10.15%20or%20later-,Linux,-To%20use%20Chrome) so make sure you have compatible system dependencies installed on Alpine and test the image before using it. See https://source.chromium.org/chromium/chromium/src/+/main:chrome/installer/linux/rpm/dist_package_provides.json and https://source.chromium.org/chromium/chromium/src/+/main:chrome/installer/linux/debian/dist_package_versions.json for the list of system packages required on supported distros.
+Note that Chrome [does not support Alpine out of the box](https://support.google.com/chrome/a/answer/7100626?hl=en#:~:text=Linux) so make sure you have compatible system dependencies installed on Alpine and test the image before using it. See [chrome/installer/linux/rpm/dist_package_provides.json](https://source.chromium.org/chromium/chromium/src/+/main:chrome/installer/linux/rpm/dist_package_provides.json) and [chrome/installer/linux/debian/dist_package_versions.json](https://source.chromium.org/chromium/chromium/src/+/main:chrome/installer/linux/debian/dist_package_versions.json) for the list of system packages required on supported distros.
 
 > **CAUTION**
 >
@@ -489,7 +530,7 @@ Note that Chrome [does not support Alpine out of the box](https://support.google
 
 You need to find [the newest Chromium package](https://pkgs.alpinelinux.org/package/edge/community/x86_64/chromium),
 then look up the [supported browser version](https://pptr.dev/supported-browsers) for Puppeteer
-and use the coresponding version.
+and use the corresponding version.
 
 **Example:**
 
@@ -573,7 +614,7 @@ passing them as an arguments to your `.launch()` call:
 
 Google Cloud Run disables the CPU by default, after an HTTP response is written to the client. This means that puppeteer will appear extremely slow (taking 1-5 minutes to launch), if you "run puppeteer in the background" after your response has been written.
 
-So this simple express app will be percievably slow:
+So this simple express app will be perceivably slow:
 
 ```js
 import express from 'express';
@@ -632,16 +673,16 @@ comes with all system packages needed to run Headless Chrome.
 
 To use `puppeteer`, specify the module as a dependency in your `package.json`
 and then override the puppeteer cache directory by including a file named
-`.puppeteerrc.cjs` at the root of your application with the contents:
+`.puppeteerrc.js` at the root of your application with the contents:
 
 ```ts
-const {join} = require('path');
+import {join} from 'path';
 
 /**
  * @type {import("puppeteer").Configuration}
  */
-module.exports = {
-  cacheDirectory: join(__dirname, 'node_modules', '.puppeteer_cache'),
+export default {
+  cacheDirectory: join(import.meta.dirname, 'node_modules', '.puppeteer_cache'),
 };
 ```
 
@@ -659,16 +700,16 @@ comes with all system packages needed to run Headless Chrome.
 
 To use `puppeteer`, specify the module as a dependency in your `package.json`
 and then override the puppeteer cache directory by including a file named
-`.puppeteerrc.cjs` at the root of your application with the contents:
+`.puppeteerrc.js` at the root of your application with the contents:
 
 ```ts
-const {join} = require('path');
+import {join} from 'path';
 
 /**
  * @type {import("puppeteer").Configuration}
  */
-module.exports = {
-  cacheDirectory: join(__dirname, 'node_modules', '.puppeteer_cache'),
+export default {
+  cacheDirectory: join(import.meta.dirname, 'node_modules', '.puppeteer_cache'),
 };
 ```
 
@@ -714,7 +755,7 @@ https://timleland.com/headless-chrome-on-heroku/.
 
 ### Running Puppeteer on AWS Lambda
 
-AWS Lambda [limits](https://docs.aws.amazon.com/lambda/latest/dg/limits.html)
+AWS Lambda [limits](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html)
 deployment package sizes to ~50MB. This presents challenges for running headless
 Chrome (and therefore Puppeteer) on Lambda. The community has put together a few
 resources that work around the issues:
@@ -728,7 +769,7 @@ and if you want to run Puppeteer tests in amazon-linux, follow these steps.
 
 1. To install Chromium, you have to first enable `amazon-linux-extras` which
    comes as part of
-   [EPEL (Extra Packages for Enterprise Linux)](https://aws.amazon.com/premiumsupport/knowledge-center/ec2-enable-epel/):
+   [EPEL (Extra Packages for Enterprise Linux)](https://repost.aws/knowledge-center/ec2-enable-epel):
 
    ```bash
    sudo amazon-linux-extras install epel -y

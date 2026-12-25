@@ -3,7 +3,7 @@
 :::caution
 
 Chrome extensions environment is significantly different from the usual Node.JS environment, therefore, the support for running Puppeteer in chrome.debugger
-is currently experimental. Please submit issues https://github.com/puppeteer/puppeteer/issues/new/choose if you encounted bugs.
+is currently experimental. Please submit issues https://github.com/puppeteer/puppeteer/issues/new/choose if you encountered bugs.
 
 :::
 
@@ -23,13 +23,13 @@ See https://github.com/puppeteer/puppeteer/tree/main/examples/puppeteer-in-exten
 
 To run Puppeteer in an extension, first you need to produce a browser-compatible build using a bundler such as rollup or webpack:
 
-1. When importing Puppeteer use the browser-specific entrypoint from puppeteer-core `puppeteer-core/lib/esm/puppeteer/puppeteer-core-browser.js'`:
+1. When importing Puppeteer use the browser-specific entrypoint from puppeteer-core `puppeteer-core/lib/puppeteer/puppeteer-core-browser.js`:
 
 ```ts
 import {
   connect,
   ExtensionTransport,
-} from 'puppeteer-core/lib/esm/puppeteer/puppeteer-core-browser.js';
+} from 'puppeteer-core/lib/puppeteer/puppeteer-core-browser.js';
 
 // Create a tab or find a tab to attach to.
 const tab = await chrome.tabs.create({
@@ -44,7 +44,7 @@ const browser = await connect({
 const [page] = await browser.pages();
 // Perform the usual operations with Puppeteer page.
 console.log(await page.evaluate('document.title'));
-browser.disconnect();
+await browser.disconnect();
 ```
 
 2. Build your extension using a bundler. For example, the following configuration can be used with rollup:
@@ -59,8 +59,8 @@ export default {
     dir: 'out',
   },
   // If you do not need to use WebDriver BiDi protocol,
-  // exclude chromium-bidi/lib/cjs/bidiMapper/BidiMapper.js to minimize the bundle size.
-  external: ['chromium-bidi/lib/cjs/bidiMapper/BidiMapper.js'],
+  // exclude chromium-bidi/lib/bidiMapper/BidiMapper.js to minimize the bundle size.
+  external: ['chromium-bidi/lib/bidiMapper/BidiMapper.js'],
   plugins: [
     nodeResolve({
       // Indicate that we target a browser environment.

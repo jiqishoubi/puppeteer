@@ -110,7 +110,37 @@ To use this, request interception should be enabled with [Page.setRequestInterce
 
 </td><td>
 
-The most recent reason for aborting the request
+The reason for aborting the request that was given the highest priority
+
+</td></tr>
+<tr><td>
+
+<span id="asfetchrequest">[asFetchRequest()](./puppeteer.httprequest.asfetchrequest.md)</span>
+
+</td><td>
+
+</td><td>
+
+Converts the request to a Fetch API Request instance.
+
+**Remarks:**
+
+Headers are copied to the new Request instance, except HTTP/2 pseudo-headers such as `:authority`, which the Fetch API does not accept. The request URL and method are preserved. The body is built from [HTTPRequest.content()](./puppeteer.httprequest.content.md) when the request has post data, otherwise the Request is created without a body. For `GET` and `HEAD` requests the body is always omitted, as required by the Fetch API.
+
+</td></tr>
+<tr><td>
+
+<span id="content">[content()](./puppeteer.httprequest.content.md)</span>
+
+</td><td>
+
+</td><td>
+
+Fetches the POST data for the request from the browser as a `Uint8Array`.
+
+**Remarks:**
+
+If the request has no POST data or fetching the POST data from the browser fails, this method resolves to `undefined`.
 
 </td></tr>
 <tr><td>
@@ -195,7 +225,7 @@ Awaits pending interception handlers and then decides how to fulfill the request
 
 </td><td>
 
-The frame that initiated the request, or null if navigating to error pages.
+The frame that initiated the request, or null if navigating to error pages or the request is coming from a worker.
 
 </td></tr>
 <tr><td>
@@ -219,6 +249,10 @@ True when the request has POST data. Note that [HTTPRequest.postData()](./puppet
 
 An object with HTTP headers associated with the request. All header names are lower-case.
 
+**Remarks:**
+
+Under CDP, `page.on('request')` fires before the browser's network stack attaches all headers (such as `accept`, `accept-encoding`, `cookie`, `host`, and `sec-fetch-*`). The full set of headers is populated asynchronously and is available by the time `page.on('response')` or `page.on('requestfinished')` fires.
+
 </td></tr>
 <tr><td>
 
@@ -229,6 +263,45 @@ An object with HTTP headers associated with the request. All header names are lo
 </td><td>
 
 The initiator of the request.
+
+</td></tr>
+<tr><td>
+
+<span id="initiatorrequest">[initiatorRequest()](./puppeteer.httprequest.initiatorrequest.md)</span>
+
+</td><td>
+
+</td><td>
+
+**_(Experimental)_** The earlier request that loaded the resource which started this request.
+
+**Remarks:**
+
+The resource is the one named by the [initiator](./puppeteer.httprequest.initiator.md): the script on top of the initiator stack for script initiated requests, the document or stylesheet for parser initiated requests. It is matched to a request by URL, the same way the Initiator tab of the Chrome DevTools Network panel does, taking the first document, script or stylesheet request for that URL in the current document of the request's frame, then in the current documents of its parent frames, then in the current documents of the other frames of the page. The initiator can be in another frame, for example when a script creates an iframe, calls `fetch` of a child frame or navigates `top`.
+
+Returns `null` when the initiator has no URL, or when no request for it is known, for example for an inline script in a document that was loaded before Puppeteer attached. Requests made by workers have no initiator request.
+
+To keep memory bounded, when a frame navigates away from a document or is detached, the request for that document no longer links to its initiator, and `initiatorRequest()` returns `null` for it from then on. The requests made by the document keep their links.
+
+The initiator request is always an earlier request, so following `initiatorRequest()` repeatedly ends. For example, if a page loads `a.js`, `a.js` adds `b.js` and `b.js` calls `fetch('/api')`:
+
+```ts
+page.on('request', request => {
+  if (request.url().endsWith('/api')) {
+    const chain = [];
+    for (
+      let initiator = request.initiatorRequest();
+      initiator;
+      initiator = initiator.initiatorRequest()
+    ) {
+      chain.push(initiator.url());
+    }
+    console.log(chain);
+    // ['https://example.com/b.js', 'https://example.com/a.js',
+    //  'https://example.com/']
+  }
+});
+```
 
 </td></tr>
 <tr><td>
@@ -277,6 +350,17 @@ True if the request is the driver of the current frame's navigation.
 </td><td>
 
 The method used (`GET`, `POST`, etc.)
+
+</td></tr>
+<tr><td>
+
+<span id="page">[page()](./puppeteer.httprequest.page.md)</span>
+
+</td><td>
+
+</td><td>
+
+The page that initiated the request, or null if navigating to error pages or the request is coming from a worker.
 
 </td></tr>
 <tr><td>
@@ -385,6 +469,21 @@ The `ResponseForRequest` that gets used if the interception is allowed to respon
 </td><td>
 
 The URL of the request
+
+</td></tr>
+<tr><td>
+
+<span id="worker">[worker()](./puppeteer.httprequest.worker.md)</span>
+
+</td><td>
+
+</td><td>
+
+The worker that initiated the request, or null if the request was not initiated by a worker.
+
+**Remarks:**
+
+Not supported with WebDriver BiDi.
 
 </td></tr>
 </tbody></table>

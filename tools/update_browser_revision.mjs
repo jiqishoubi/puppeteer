@@ -8,12 +8,11 @@ import {execSync, exec} from 'node:child_process';
 import {writeFile, readFile} from 'node:fs/promises';
 import {promisify} from 'node:util';
 
-import actions from '@actions/core';
+import * as actions from '@actions/core';
 import {resolveBuildId} from '@puppeteer/browsers';
 import {SemVer} from 'semver';
 
 import packageJson from '../packages/puppeteer-core/package.json' with {type: 'json'};
-import versionData from '../versions.json' with {type: 'json'};
 
 import {PUPPETEER_REVISIONS} from 'puppeteer-core/internal/revisions.js';
 
@@ -103,7 +102,7 @@ function checkIfNeedsUpdate(browser, oldVersion, newVersion) {
 }
 
 /**
- * We cant use `npm run format` as it's too slow
+ * We can't use `npm run format` as it's too slow
  * so we only scope the files we updated
  */
 async function formatUpdateFiles() {
@@ -147,14 +146,21 @@ async function updateDevToolsProtocolVersion(browserVersion) {
     process.exit(1);
   }
 
-  const currentProtocol = packageJson.dependencies['devtools-protocol'];
-  const command = `npm view "devtools-protocol@<=0.0.${revision}" version | tail -1`;
+  if (!/^\d+$/.test(String(revision))) {
+    console.error(`Invalid revision number: ${revision}`);
+    process.exit(1);
+  }
 
-  const bestNewProtocol = execSync(command, {
-    encoding: 'utf8',
-  })
-    .split(' ')[1]
-    .replace(/'|\n/g, '');
+  const currentProtocol = packageJson.dependencies['devtools-protocol'];
+  const command = `npm view "devtools-protocol@<=0.0.${revision}" version --json`;
+  const versions = JSON.parse(
+    execSync(command, {
+      encoding: 'utf8',
+    }),
+  );
+  const bestNewProtocol = (
+    Array.isArray(versions) ? versions.at(-1) : versions
+  ).trim();
 
   await replaceInFile(
     './packages/puppeteer-core/package.json',
@@ -169,61 +175,6 @@ async function updateDevToolsProtocolVersion(browserVersion) {
   );
 }
 
-async function saveVersionData() {
-  await writeFile('./versions.json', JSON.stringify(versionData, null, 2));
-  touchedFiles.push('./versions.json');
-}
-
-async function updateVersionData(browser, oldVersion, newVersion) {
-  const browserVersions = versionData.versions.map(
-    ([_puppeteerVersion, browserVersions]) => {
-      return browserVersions[browser];
-    },
-  );
-  if (browserVersions.indexOf(newVersion) !== -1) {
-    // Already updated.
-    return;
-  }
-
-  const nextVersionConfig = versionData.versions.find(([puppeteerVersion]) => {
-    return puppeteerVersion === 'NEXT';
-  });
-
-  // If we have manually rolled Chrome but not yet released
-  // We will have NEXT as value in the Map
-  if (nextVersionConfig) {
-    nextVersionConfig[1][browser] = newVersion;
-    return;
-  }
-
-  versionData.versions.unshift([
-    'NEXT',
-    {
-      ...versionData.versions.at(0).at(1),
-      [browser]: newVersion,
-    },
-  ]);
-}
-
-async function updateLastMaintainedChromeVersion(oldVersion, newVersion) {
-  const browserVersions = versionData.versions.map(
-    ([_puppeteerVersion, browserVersions]) => {
-      return browserVersions['chrome'];
-    },
-  );
-  const oldSemVer = new SemVer(oldVersion, true);
-  const newSemVer = new SemVer(newVersion, true);
-
-  if (newSemVer.compareMain(oldSemVer) !== 0) {
-    const newLastMaintainedMajor = newSemVer.major - 3;
-    const nextMaintainedVersion = browserVersions.find(version => {
-      return new SemVer(version, true).major === newLastMaintainedMajor;
-    });
-
-    versionData.lastMaintainedChromeVersion = nextMaintainedVersion;
-  }
-}
-
 const version = await getVersionForStable(BROWSER);
 
 checkIfNeedsUpdate(BROWSER, BROWSER_CURRENT_VERSION, version);
@@ -234,16 +185,11 @@ await replaceInFile(
   version,
 );
 
-await updateVersionData(BROWSER, BROWSER_CURRENT_VERSION, version);
-
 if (BROWSER === 'chrome') {
-  await updateLastMaintainedChromeVersion(BROWSER_CURRENT_VERSION, version);
   await updateDevToolsProtocolVersion(version);
   // Create new `package-lock.json` as we update devtools-protocol
   execSync('npm install --ignore-scripts');
 }
-
-await saveVersionData();
 
 // Make sure we pass CI formatter check by running all the new files though it
 await formatUpdateFiles();

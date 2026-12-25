@@ -130,6 +130,24 @@ Description
 </th></tr></thead>
 <tbody><tr><td>
 
+<span id="_asyncdisposesymbol_">[\[asyncDisposeSymbol\]()](./puppeteer.browser._asyncdisposesymbol_.md)</span>
+
+</td><td>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="_disposesymbol_">[\[disposeSymbol\]()](./puppeteer.browser._disposesymbol_.md)</span>
+
+</td><td>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
 <span id="addscreen">[addScreen(params)](./puppeteer.browser.addscreen.md)</span>
 
 </td><td>
@@ -253,6 +271,32 @@ Disconnects Puppeteer from this [browser](./puppeteer.browser.md), but leaves th
 </td></tr>
 <tr><td>
 
+<span id="extensions">[extensions()](./puppeteer.browser.extensions.md)</span>
+
+</td><td>
+
+</td><td>
+
+Retrieves a map of all extensions installed in the browser, where the keys are extension IDs and the values are the corresponding [Extension](./puppeteer.extension.md) instances.
+
+</td></tr>
+<tr><td>
+
+<span id="getpwastate">[getPWAState(options)](./puppeteer.browser.getpwastate.md)</span>
+
+</td><td>
+
+</td><td>
+
+Returns the OS-integration state of an installed Progressive Web App (PWA), such as its badge count and registered file handlers.
+
+**Remarks:**
+
+Only available over a pipe connection. See [Browser.installPWA()](./puppeteer.browser.installpwa.md). Meaningful only for an app that is currently installed; querying an unknown manifest id rejects.
+
+</td></tr>
+<tr><td>
+
 <span id="getwindowbounds">[getWindowBounds(windowId)](./puppeteer.browser.getwindowbounds.md)</span>
 
 </td><td>
@@ -264,30 +308,51 @@ Gets the specified window [bounds](./puppeteer.windowbounds.md).
 </td></tr>
 <tr><td>
 
-<span id="installextension">[installExtension(path)](./puppeteer.browser.installextension.md)</span>
+<span id="installextension">[installExtension(path, options)](./puppeteer.browser.installextension.md)</span>
 
 </td><td>
 
 </td><td>
 
-Installs an extension and returns the ID. In Chrome, this is only available if the browser was created using `pipe: true` and the `--enable-unsafe-extension-debugging` flag is set.
+Installs an extension and returns the corresponding [Extension](./puppeteer.extension.md).
+
+**Remarks:**
+
+In WebDriver BiDi only [Extension.id](./puppeteer.extension.md#id) and [Extension.path](./puppeteer.extension.md#path) are populated.
 
 </td></tr>
 <tr><td>
 
-<span id="isconnected">[isConnected()](./puppeteer.browser.isconnected.md)</span>
+<span id="installpwa">[installPWA(options)](./puppeteer.browser.installpwa.md)</span>
 
 </td><td>
 
-`deprecated`
+</td><td>
+
+Installs a Progressive Web App (PWA) and returns its manifest id.
+
+**Remarks:**
+
+Only available when connected to the browser over a pipe connection. Set `pipe: true` in [puppeteer.launch](./puppeteer.puppeteernode.launch.md); the launch option defaults to `false`. The underlying `PWA` CDP domain is not exposed over a WebSocket connection.
+
+The returned manifest id echoes [InstallPWAOptions.manifestId](./puppeteer.installpwaoptions.md#manifestid), so it can be passed directly to [Browser.launchPWA()](./puppeteer.browser.launchpwa.md), [Browser.getPWAState()](./puppeteer.browser.getpwastate.md), or [Browser.uninstallPWA()](./puppeteer.browser.uninstallpwa.md).
+
+</td></tr>
+<tr><td>
+
+<span id="launchpwa">[launchPWA(options)](./puppeteer.browser.launchpwa.md)</span>
 
 </td><td>
 
-Whether Puppeteer is connected to this [browser](./puppeteer.browser.md).
+</td><td>
 
-**Deprecated:**
+Launches an installed Progressive Web App (PWA) and resolves with the [page](./puppeteer.page.md) backing the app window.
 
-Use [Browser.connected](./puppeteer.browser.md).
+**Remarks:**
+
+Only available over a pipe connection. See [Browser.installPWA()](./puppeteer.browser.installpwa.md).
+
+`PWA.launch` resolves with the id of the launched \_tab\_ target. Puppeteer does not expose tab targets through [Browser.targets()](./puppeteer.browser.targets.md); this method instead resolves with the tab's child page target (the app's web contents). If Chromium focuses an existing app window, this returns that window's existing page.
 
 </td></tr>
 <tr><td>
@@ -346,6 +411,25 @@ Only supported in headless mode. Fails if the primary screen id is specified.
 </td></tr>
 <tr><td>
 
+<span id="restrictnetwork">[restrictNetwork(conditions)](./puppeteer.browser.restrictnetwork.md)</span>
+
+</td><td>
+
+</td><td>
+
+**_(Experimental)_** Sets the network conditions (blocklist or allowlist) and re-applies the conditions to all targets. To clear all network conditions, omit the argument or pass `null`.
+
+**Remarks:**
+
+Currently only supported for Chrome and the CDP protocol.
+
+Targets that are already on a blocked URL when `restrictNetwork` is called will remain attached and stay on the blocked page. This is a behavior difference compared to launching the browser with network restrictions, where such targets are detached immediately upon initial attach.
+
+The restrictions have the same WebRTC/P2P limitations as [ConnectOptions.blocklist](./puppeteer.connectoptions.md#blocklist) and [ConnectOptions.allowlist](./puppeteer.connectoptions.md#allowlist).
+
+</td></tr>
+<tr><td>
+
 <span id="screens">[screens()](./puppeteer.browser.screens.md)</span>
 
 </td><td>
@@ -368,6 +452,21 @@ Sets cookies in the default [BrowserContext](./puppeteer.browsercontext.md).
 **Remarks:**
 
 Shortcut for [browser.defaultBrowserContext().setCookie()](./puppeteer.browsercontext.setcookie.md).
+
+</td></tr>
+<tr><td>
+
+<span id="setpermission">[setPermission(origin, permissions)](./puppeteer.browser.setpermission.md)</span>
+
+</td><td>
+
+</td><td>
+
+Sets the permission for a specific origin in the default [BrowserContext](./puppeteer.browsercontext.md).
+
+**Remarks:**
+
+Shortcut for [browser.defaultBrowserContext().setPermission()](./puppeteer.browsercontext.setpermission.md).
 
 </td></tr>
 <tr><td>
@@ -404,16 +503,35 @@ Gets all active [targets](./puppeteer.target.md).
 
 In case of multiple [browser contexts](./puppeteer.browsercontext.md), this returns all [targets](./puppeteer.target.md) in all [browser contexts](./puppeteer.browsercontext.md).
 
+**Remarks:**
+
+With CDP, this includes `"tab"` targets and targets with a [subtype](./puppeteer.target.subtype.md), such as prerendered pages.
+
 </td></tr>
 <tr><td>
 
-<span id="uninstallextension">[uninstallExtension(id)](./puppeteer.browser.uninstallextension.md)</span>
+<span id="uninstallextension">[uninstallExtension(extensionOrId)](./puppeteer.browser.uninstallextension.md)</span>
 
 </td><td>
 
 </td><td>
 
-Uninstalls an extension. In Chrome, this is only available if the browser was created using `pipe: true` and the `--enable-unsafe-extension-debugging` flag is set.
+Uninstalls an extension.
+
+</td></tr>
+<tr><td>
+
+<span id="uninstallpwa">[uninstallPWA(options)](./puppeteer.browser.uninstallpwa.md)</span>
+
+</td><td>
+
+</td><td>
+
+Uninstalls a previously installed Progressive Web App (PWA).
+
+**Remarks:**
+
+Only available over a pipe connection. See [Browser.installPWA()](./puppeteer.browser.installpwa.md).
 
 </td></tr>
 <tr><td>
@@ -446,6 +564,25 @@ The format of [Browser.version()](./puppeteer.browser.version.md) might change w
 </td></tr>
 <tr><td>
 
+<span id="visualizeinput">[visualizeInput(options)](./puppeteer.browser.visualizeinput.md)</span>
+
+</td><td>
+
+</td><td>
+
+**_(Experimental)_** Configures input visualization for all pages and frames of the browser, including the pages and frames that open after this call. When click visualization is enabled, the browser draws a marker at the position of each click. The marker does not change the DOM, and it shows in screenshots and screencasts.
+
+Each call replaces the previous configuration. To disable input visualization, pass `null`. Disconnecting from the browser also disables the visualization.
+
+**Remarks:**
+
+Only supported in Chrome with the CDP protocol. Requires a Chrome version that supports `Page.setInputVisualization`.
+
+Pages that open after this call only apply the configuration once Puppeteer creates their [Page](./puppeteer.page.md) object (for example with [Browser.newPage()](./puppeteer.browser.newpage.md), [Browser.pages()](./puppeteer.browser.pages.md) or [Target.page()](./puppeteer.target.page.md)).
+
+</td></tr>
+<tr><td>
+
 <span id="waitfortarget">[waitForTarget(predicate, options)](./puppeteer.browser.waitfortarget.md)</span>
 
 </td><td>
@@ -455,6 +592,10 @@ The format of [Browser.version()](./puppeteer.browser.version.md) might change w
 Waits until a [target](./puppeteer.target.md) matching the given `predicate` appears and returns it.
 
 This will look all open [browser contexts](./puppeteer.browsercontext.md).
+
+**Remarks:**
+
+With CDP, a tab has a `"tab"` target and a `"page"` target with the same URL, and a prerendered page has a `"page"` target with the `"prerender"` [subtype](./puppeteer.target.subtype.md). Check the type and the subtype in the predicate, as the example shows.
 
 </td></tr>
 <tr><td>

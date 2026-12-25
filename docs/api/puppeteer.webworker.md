@@ -9,10 +9,10 @@ This class represents a [WebWorker](https://developer.mozilla.org/en-US/docs/Web
 ### Signature
 
 ```typescript
-export declare abstract class WebWorker extends EventEmitter<Record<EventType, unknown>>
+export declare abstract class WebWorker extends EventEmitter<WebWorkerEvents>
 ```
 
-**Extends:** [EventEmitter](./puppeteer.eventemitter.md)&lt;Record&lt;[EventType](./puppeteer.eventtype.md), unknown&gt;&gt;
+**Extends:** [EventEmitter](./puppeteer.eventemitter.md)&lt;[WebWorkerEvents](./puppeteer.webworkerevents.md)&gt;
 
 ## Remarks
 
@@ -143,6 +143,17 @@ In general, you should use [evaluateHandle](./puppeteer.webworker.evaluatehandle
 </td><td>
 
 The URL of this web worker.
+
+</td></tr>
+<tr><td>
+
+<span id="waitforfunction">[waitForFunction(workerFunction, options, args)](./puppeteer.webworker.waitforfunction.md)</span>
+
+</td><td>
+
+</td><td>
+
+Waits for the provided function, `workerFunction`, to return a truthy value when evaluated in the page's context.
 
 </td></tr>
 </tbody></table>

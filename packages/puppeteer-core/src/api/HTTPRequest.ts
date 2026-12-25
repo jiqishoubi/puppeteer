@@ -5,14 +5,74 @@
  */
 import type {Protocol} from 'devtools-protocol';
 
+import {DEBUG_PREFIXES} from '../common/Debug.js';
+import type {Logger} from '../common/Debug.js';
 import type {ProtocolError} from '../common/Errors.js';
-import {debugError, isString} from '../common/util.js';
+import {isString} from '../common/util.js';
 import {assert} from '../util/assert.js';
 import {typedArrayToBase64} from '../util/encoding.js';
 
 import type {CDPSession} from './CDPSession.js';
 import type {Frame} from './Frame.js';
 import type {HTTPResponse} from './HTTPResponse.js';
+import type {Page} from './Page.js';
+import type {WebWorker} from './WebWorker.js';
+
+/**
+ * @public
+ */
+export type HeadersInput = Headers | Record<string, string>;
+
+/**
+ * Converts a Fetch API {@link https://developer.mozilla.org/en-US/docs/Web/API/Headers | Headers}
+ * instance into a plain record. Plain records are returned as-is.
+ *
+ * Header values provided by a `Headers` instance that repeat the same name
+ * (e.g., `set-cookie`) are collected into an array so that the information
+ * is not lost.
+ *
+ * @internal
+ */
+export function normalizeHeadersInput(
+  headers: HeadersInput,
+): Record<string, string | string[]> {
+  if (headers instanceof Headers) {
+    const result: Record<string, string | string[]> = {};
+    headers.forEach((value, key) => {
+      const existing = result[key];
+      if (existing === undefined) {
+        result[key] = value;
+      } else if (Array.isArray(existing)) {
+        existing.push(value);
+      } else {
+        result[key] = [existing, value];
+      }
+    });
+    return result;
+  }
+  return headers;
+}
+
+/**
+ * Converts header input into a plain record with string values.
+ *
+ * @internal
+ */
+export function headersInputToRecord(
+  headers: HeadersInput,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(normalizeHeadersInput(headers)).map(([key, value]) => {
+      const normalizedValue = Array.isArray(value) ? value.join(', ') : value;
+      if (/[\r\n]/.test(key) || /[\r\n]/.test(normalizedValue)) {
+        throw new Error(
+          `Invalid header: CRLF characters are not allowed in header names or values (header: "${key}").`,
+        );
+      }
+      return [key, normalizedValue];
+    }),
+  );
+}
 
 /**
  * @public
@@ -24,8 +84,23 @@ export interface ContinueRequestOverrides {
   url?: string;
   method?: string;
   postData?: string;
-  headers?: Record<string, string>;
+  /**
+   * Optional headers to set on the request. Either a
+   * {@link https://developer.mozilla.org/en-US/docs/Web/API/Headers | Headers}
+   * instance or a plain record of headers.
+   */
+  headers?: HeadersInput;
 }
+
+/**
+ * @internal
+ */
+export type ContinueRequestOverridesInternal = Omit<
+  ContinueRequestOverrides,
+  'headers'
+> & {
+  headers?: Record<string, string>;
+};
 
 /**
  * @public
@@ -43,17 +118,26 @@ export interface InterceptResolutionState {
 export interface ResponseForRequest {
   status: number;
   /**
-   * Optional response headers.
+   * Optional response headers. Either a
+   * {@link https://developer.mozilla.org/en-US/docs/Web/API/Headers | Headers}
+   * instance or a plain record.
    *
    * The record values will be converted to string following:
    * Arrays' values will be mapped to String
    * (Used when you need multiple headers with the same name).
    * Non-arrays will be converted to String.
    */
-  headers: Record<string, string | string[] | unknown>;
+  headers: Headers | Record<string, string | string[] | unknown>;
   contentType: string;
   body: string | Uint8Array;
 }
+
+/**
+ * @internal
+ */
+export type ResponseForRequestInternal = Omit<ResponseForRequest, 'headers'> & {
+  headers: Record<string, string | string[] | unknown>;
+};
 
 /**
  * Resource types for HTTPRequests as perceived by the rendering engine.
@@ -127,6 +211,10 @@ export abstract class HTTPRequest {
    * @internal
    */
   _redirectChain: HTTPRequest[] = [];
+  /**
+   * @internal
+   */
+  _initiatorRequest: HTTPRequest | null = null;
 
   /**
    * @internal
@@ -136,9 +224,14 @@ export abstract class HTTPRequest {
     handled: boolean;
     handlers: Array<() => void | PromiseLike<any>>;
     resolutionState: InterceptResolutionState;
-    requestOverrides: ContinueRequestOverrides;
-    response: Partial<ResponseForRequest> | null;
+    requestOverrides: ContinueRequestOverridesInternal;
+    response: Partial<ResponseForRequestInternal> | null;
     abortReason: Protocol.Network.ErrorReason | null;
+    /**
+     * The priority of the resolution that provided `requestOverrides`,
+     * `response` and `abortReason` respectively.
+     */
+    payloadPriorities: Partial<Record<ActionResult, number>>;
   } = {
     enabled: false,
     handled: false,
@@ -149,6 +242,7 @@ export abstract class HTTPRequest {
     requestOverrides: {},
     response: null,
     abortReason: null,
+    payloadPriorities: {},
   };
 
   /**
@@ -186,7 +280,7 @@ export abstract class HTTPRequest {
   }
 
   /**
-   * The most recent reason for aborting the request
+   * The reason for aborting the request that was given the highest priority
    */
   abortErrorReason(): Protocol.Network.ErrorReason | null {
     return this.interception.abortReason;
@@ -243,12 +337,16 @@ export abstract class HTTPRequest {
   /**
    * @internal
    */
-  abstract _respond(response: Partial<ResponseForRequest>): Promise<void>;
+  abstract _respond(
+    response: Partial<ResponseForRequestInternal>,
+  ): Promise<void>;
 
   /**
    * @internal
    */
-  abstract _continue(overrides: ContinueRequestOverrides): Promise<void>;
+  abstract _continue(
+    overrides: ContinueRequestOverridesInternal,
+  ): Promise<void>;
 
   /**
    * Awaits pending interception handlers and then decides how to fulfill
@@ -303,10 +401,67 @@ export abstract class HTTPRequest {
   abstract fetchPostData(): Promise<string | undefined>;
 
   /**
+   * Fetches the POST data for the request from the browser as a `Uint8Array`.
+   *
+   * @remarks
+   * If the request has no POST data or fetching the POST data from the browser
+   * fails, this method resolves to `undefined`.
+   *
+   * @returns A promise that resolves to the raw POST data bytes, or
+   * `undefined` when the request has no POST data or fetching it fails.
+   */
+  abstract content(): Promise<Uint8Array | undefined>;
+
+  /**
    * An object with HTTP headers associated with the request. All
    * header names are lower-case.
+   *
+   * @remarks
+   *
+   * Under CDP, `page.on('request')` fires before the browser's network stack
+   * attaches all headers (such as `accept`, `accept-encoding`, `cookie`,
+   * `host`, and `sec-fetch-*`). The full set of headers is populated
+   * asynchronously and is available by the time `page.on('response')` or
+   * `page.on('requestfinished')` fires.
    */
   abstract headers(): Record<string, string>;
+
+  /**
+   * Converts the request to a Fetch API Request instance.
+   *
+   * @remarks
+   *
+   * Headers are copied to the new Request instance, except HTTP/2
+   * pseudo-headers such as `:authority`, which the Fetch API does not
+   * accept. The request URL and
+   * method are preserved. The body is built from
+   * {@link HTTPRequest.content} when the request has post data,
+   * otherwise the Request is created without a body. For `GET` and
+   * `HEAD` requests the body is always omitted, as required by the
+   * Fetch API.
+   *
+   * @returns A promise which resolves to a Fetch API Request object.
+   */
+  async asFetchRequest(): Promise<Request> {
+    const method = this.method();
+    const headers = new Headers();
+    for (const [name, value] of Object.entries(this.headers())) {
+      if (!name.startsWith(':')) {
+        headers.append(name, value);
+      }
+    }
+
+    let body: BodyInit | null = null;
+    if (method !== 'GET' && method !== 'HEAD' && this.hasPostData()) {
+      body = ((await this.content()) as unknown as BodyInit) ?? null;
+    }
+
+    return new Request(this.url(), {
+      method,
+      headers,
+      body,
+    });
+  }
 
   /**
    * A matching `HTTPResponse` object, or null if the response has not
@@ -315,8 +470,23 @@ export abstract class HTTPRequest {
   abstract response(): HTTPResponse | null;
 
   /**
+   * The page that initiated the request, or null if navigating to
+   * error pages or the request is coming from a worker.
+   */
+  abstract page(): Page | null;
+
+  /**
+   * The worker that initiated the request, or null if the request
+   * was not initiated by a worker.
+   *
+   * @remarks
+   * Not supported with WebDriver BiDi.
+   */
+  abstract worker(): WebWorker | null;
+
+  /**
    * The frame that initiated the request, or null if navigating to
-   * error pages.
+   * error pages or the request is coming from a worker.
    */
   abstract frame(): Frame | null;
 
@@ -360,6 +530,59 @@ export abstract class HTTPRequest {
   abstract redirectChain(): HTTPRequest[];
 
   /**
+   * The earlier request that loaded the resource which started this request.
+   *
+   * @remarks
+   *
+   * The resource is the one named by the
+   * {@link HTTPRequest.initiator | initiator}: the script on top of the
+   * initiator stack for script initiated requests, the document or
+   * stylesheet for parser initiated requests. It is matched to a request by
+   * URL, the same way the Initiator tab of the Chrome DevTools Network panel
+   * does, taking the first document, script or stylesheet request for that
+   * URL in the current document of the request's frame, then in the current
+   * documents of its parent frames, then in the current documents of the
+   * other frames of the page. The initiator can be in another frame, for
+   * example when a script creates an iframe, calls `fetch` of a child frame
+   * or navigates `top`.
+   *
+   * Returns `null` when the initiator has no URL, or when no request for it
+   * is known, for example for an inline script in a document that was loaded
+   * before Puppeteer attached. Requests made by workers have no initiator
+   * request.
+   *
+   * To keep memory bounded, when a frame navigates away from a document or
+   * is detached, the request for that document no longer links to its
+   * initiator, and `initiatorRequest()` returns `null` for it from then on.
+   * The requests made by the document keep their links.
+   *
+   * The initiator request is always an earlier request, so following
+   * `initiatorRequest()` repeatedly ends. For example, if a page loads
+   * `a.js`, `a.js` adds `b.js` and `b.js` calls `fetch('/api')`:
+   *
+   * ```ts
+   * page.on('request', request => {
+   *   if (request.url().endsWith('/api')) {
+   *     const chain = [];
+   *     for (
+   *       let initiator = request.initiatorRequest();
+   *       initiator;
+   *       initiator = initiator.initiatorRequest()
+   *     ) {
+   *       chain.push(initiator.url());
+   *     }
+   *     console.log(chain);
+   *     // ['https://example.com/b.js', 'https://example.com/a.js',
+   *     //  'https://example.com/']
+   *   }
+   * });
+   * ```
+   *
+   * @experimental
+   */
+  abstract initiatorRequest(): HTTPRequest | null;
+
+  /**
    * Access information about the request's failure.
    *
    * @remarks
@@ -388,6 +611,30 @@ export abstract class HTTPRequest {
     assert(this.interception.enabled, 'Request Interception is not enabled!');
     assert(!this.interception.handled, 'Request is already handled!');
   }
+
+  /**
+   * In Cooperative Intercept Mode, an action takes its payload (the overrides
+   * of `continue()`, the response of `respond()` or the error reason of
+   * `abort()`) from the call with the highest priority, or from the latest of
+   * the calls that share that priority.
+   *
+   * @returns `false` if a call with a higher priority has already provided the
+   * payload of the action.
+   *
+   * @internal
+   */
+  protected claimInterceptionPayload(
+    action: ActionResult,
+    priority: number,
+  ): boolean {
+    const current = this.interception.payloadPriorities[action];
+    if (current !== undefined && priority < current) {
+      return false;
+    }
+    this.interception.payloadPriorities[action] = priority;
+    return true;
+  }
+
   /**
    * @internal
    */
@@ -430,10 +677,19 @@ export abstract class HTTPRequest {
       return;
     }
 
+    const {headers, ...rest} = overrides;
+    const normalizedOverrides: ContinueRequestOverridesInternal = {
+      ...rest,
+      ...(headers && {
+        headers: headersInputToRecord(headers),
+      }),
+    };
     if (priority === undefined) {
-      return await this._continue(overrides);
+      return await this._continue(normalizedOverrides);
     }
-    this.interception.requestOverrides = overrides;
+    if (this.claimInterceptionPayload('continue', priority)) {
+      this.interception.requestOverrides = normalizedOverrides;
+    }
     if (
       this.interception.resolutionState.priority === undefined ||
       priority > this.interception.resolutionState.priority
@@ -497,10 +753,19 @@ export abstract class HTTPRequest {
     if (!this.canBeIntercepted()) {
       return;
     }
+    const normalizedResponse: Partial<ResponseForRequestInternal> = {
+      ...response,
+      headers:
+        response.headers instanceof Headers
+          ? normalizeHeadersInput(response.headers)
+          : response.headers,
+    };
     if (priority === undefined) {
-      return await this._respond(response);
+      return await this._respond(normalizedResponse);
     }
-    this.interception.response = response;
+    if (this.claimInterceptionPayload('respond', priority)) {
+      this.interception.response = normalizedResponse;
+    }
     if (
       this.interception.resolutionState.priority === undefined ||
       priority > this.interception.resolutionState.priority
@@ -547,7 +812,9 @@ export abstract class HTTPRequest {
     if (priority === undefined) {
       return await this._abort(errorReason);
     }
-    this.interception.abortReason = errorReason;
+    if (this.claimInterceptionPayload('abort', priority)) {
+      this.interception.abortReason = errorReason;
+    }
     if (
       this.interception.resolutionState.priority === undefined ||
       priority >= this.interception.resolutionState.priority
@@ -622,17 +889,17 @@ export function headersArray(
   headers: Record<string, string | string[]>,
 ): Array<{name: string; value: string}> {
   const result = [];
-  for (const name in headers) {
+  for (const name of Object.keys(headers)) {
     const value = headers[name];
 
-    if (!Object.is(value, undefined)) {
-      const values = Array.isArray(value) ? value : [value];
-
-      result.push(
-        ...values.map(value => {
-          return {name, value: value + ''};
-        }),
-      );
+    if (value !== undefined) {
+      if (Array.isArray(value)) {
+        for (const v of value) {
+          result.push({name, value: v + ''});
+        }
+      } else {
+        result.push({name, value: value + ''});
+      }
     }
   }
   return result;
@@ -731,7 +998,7 @@ const errorReasons: Record<ErrorCode, Protocol.Network.ErrorReason> = {
 /**
  * @internal
  */
-export function handleError(error: ProtocolError): void {
+export function handleError(error: ProtocolError, logger: Logger): void {
   // Firefox throws an invalid argument error with a message starting with
   // 'Expected "header" [...]'.
   if (
@@ -746,5 +1013,5 @@ export function handleError(error: ProtocolError): void {
   // In certain cases, protocol will return error if the request was
   // already canceled or the page was closed. We should tolerate these
   // errors.
-  debugError(error);
+  logger?.(DEBUG_PREFIXES.error)?.(error);
 }

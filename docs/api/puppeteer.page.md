@@ -237,6 +237,23 @@ You can use `tracing.start` and `tracing.stop` to create a trace file which can 
 The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `Tracing` class.
 
 </td></tr>
+<tr><td>
+
+<span id="webmcp">webmcp</span>
+
+</td><td>
+
+`readonly`
+
+</td><td>
+
+[WebMCP](./puppeteer.webmcp.md)
+
+</td><td>
+
+**_(Experimental)_** Experimental API for [WebMCP](https://github.com/webmachinelearning/webmcp). Requires Chrome 151+ with the `--enable-features=WebMCP` flag enabled.
+
+</td></tr>
 </tbody></table>
 
 ## Methods
@@ -255,6 +272,24 @@ Description
 
 </th></tr></thead>
 <tbody><tr><td>
+
+<span id="_asyncdisposesymbol_">[\[asyncDisposeSymbol\]()](./puppeteer.page._asyncdisposesymbol_.md)</span>
+
+</td><td>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="_disposesymbol_">[\[disposeSymbol\]()](./puppeteer.page._disposesymbol_.md)</span>
+
+</td><td>
+
+</td><td>
+
+</td></tr>
+<tr><td>
 
 <span id="_">[$(selector)](./puppeteer.page._.md)</span>
 
@@ -329,6 +364,8 @@ Adds a `<script>` tag into the page with the desired URL or content.
 **Remarks:**
 
 Shortcut for [page.mainFrame().addScriptTag(options)](./puppeteer.frame.addscripttag.md).
+
+Rejects when the page's content security policy blocks an inline script, besides the usual errors for invalid options, an unreadable `path` or a failed `url` load. If JavaScript is disabled in the page, the call still resolves. Use [page.setBypassCSP(true)](./puppeteer.page.setbypasscsp.md) to bypass the page's CSP.
 
 </td></tr>
 <tr><td>
@@ -405,6 +442,17 @@ Get the browser the page belongs to.
 </td><td>
 
 Get the browser context that the page belongs to.
+
+</td></tr>
+<tr><td>
+
+<span id="captureheapsnapshot">[captureHeapSnapshot(options)](./puppeteer.page.captureheapsnapshot.md)</span>
+
+</td><td>
+
+</td><td>
+
+Captures a snapshot of the JavaScript heap and writes it to a file.
 
 </td></tr>
 <tr><td>
@@ -491,7 +539,7 @@ Generates a PDF of the page with the `print` CSS media type.
 
 **Remarks:**
 
-To generate a PDF with the `screen` media type, call [\`page.emulateMediaType('screen')\`](./puppeteer.page.emulatemediatype.md) before calling `page.pdf()`.
+To generate a PDF with the `screen` media type, call [\`page.emulateMediaType('screen')\`](./puppeteer.page.emulatemediatype.md) before calling `page.pdf()`. Note that this disables `@media print` stylesheets, which may cause layout issues on pages that rely on print styles for pagination. Call [\`page.emulateMediaType(null)\`](./puppeteer.page.emulatemediatype.md) to restore the default `print` media type.
 
 By default, `page.pdf()` generates a pdf with modified colors for printing. Use the [\`-webkit-print-color-adjust\`](https://developer.mozilla.org/en-US/docs/Web/CSS/-webkit-print-color-adjust) property to force rendering of exact colors.
 
@@ -561,6 +609,15 @@ Emulates focus state of the page.
 </td><td>
 
 Emulates the idle state. If no arguments set, clears idle state emulation.
+
+</td></tr>
+<tr><td>
+
+<span id="emulatelocale">[emulateLocale(locale)](./puppeteer.page.emulatelocale.md)</span>
+
+</td><td>
+
+</td><td>
 
 </td></tr>
 <tr><td>
@@ -682,6 +739,19 @@ Functions installed via `page.exposeFunction` survive navigations.
 </td></tr>
 <tr><td>
 
+<span id="extensionrealms">[extensionRealms()](./puppeteer.page.extensionrealms.md)</span>
+
+</td><td>
+
+</td><td>
+
+Retrieves the list of extension execution realms in the main frame of the page. These realms correspond to extension content scripts running on the page.
+
+Shortcut for [mainFrame().extensionRealms()](./puppeteer.frame.extensionrealms.md).
+
+</td></tr>
+<tr><td>
+
 <span id="focus">[focus(selector)](./puppeteer.page.focus.md)</span>
 
 </td><td>
@@ -771,6 +841,17 @@ Headless shell mode doesn't support navigation to a PDF document. See the [upstr
 :::
 
 In headless shell, this method will not throw an error when any valid HTTP status code is returned by the remote server, including 404 "Not Found" and 500 "Internal Server Error". The status code for such responses can be retrieved by calling [HTTPResponse.status()](./puppeteer.httpresponse.status.md).
+
+</td></tr>
+<tr><td>
+
+<span id="hasdevtools">[hasDevTools()](./puppeteer.page.hasdevtools.md)</span>
+
+</td><td>
+
+</td><td>
+
+**_(Experimental)_** Returns true if DevTools is attached to the current page. Use [Page.openDevTools()](./puppeteer.page.opendevtools.md) to get the DevTools page.
 
 </td></tr>
 <tr><td>
@@ -894,7 +975,7 @@ All timestamps are in monotonic time: monotonically increasing time in seconds s
 
 </td><td>
 
-Opens DevTools for the current Page and returns the DevTools Page. This method is only available in Chrome.
+Opens DevTools for the this page if not already open and returns the DevTools page. This method is only available in Chrome.
 
 </td></tr>
 <tr><td>
@@ -909,7 +990,7 @@ Generates a PDF of the page with the `print` CSS media type.
 
 **Remarks:**
 
-To generate a PDF with the `screen` media type, call [\`page.emulateMediaType('screen')\`](./puppeteer.page.emulatemediatype.md) before calling `page.pdf()`.
+To generate a PDF with the `screen` media type, call [\`page.emulateMediaType('screen')\`](./puppeteer.page.emulatemediatype.md) before calling `page.pdf()`. Note that this disables `@media print` stylesheets, which may cause layout issues on pages that rely on print styles for pagination. Call [\`page.emulateMediaType(null)\`](./puppeteer.page.emulatemediatype.md) to restore the default `print` media type.
 
 By default, `page.pdf()` generates a pdf with modified colors for printing. Use the [\`-webkit-print-color-adjust\`](https://developer.mozilla.org/en-US/docs/Web/CSS/-webkit-print-color-adjust) property to force rendering of exact colors.
 
@@ -923,6 +1004,21 @@ By default, `page.pdf()` generates a pdf with modified colors for printing. Use 
 </td><td>
 
 This method iterates the JavaScript heap and finds all objects with the given prototype.
+
+</td></tr>
+<tr><td>
+
+<span id="record">[record(options)](./puppeteer.page.record.md)</span>
+
+</td><td>
+
+</td><td>
+
+**_(Experimental)_** Records this [page](./puppeteer.page.md) using the Chrome DevTools Protocol [Page.startScreenRecording](https://chromedevtools.github.io/devtools-protocol/tot/Page/#method-startScreenRecording) API.
+
+Outputs mp4 video stream.
+
+To record the entire browser window instead of only the page, set [RecordOptions.browserWindow](./puppeteer.recordoptions.md#browserwindow) to `true` (Chrome 159+).
 
 </td></tr>
 <tr><td>
@@ -975,9 +1071,15 @@ Removes script that injected into page by Page.evaluateOnNewDocument.
 
 </td><td>
 
+`deprecated`
+
 </td><td>
 
-**_(Experimental)_** Captures a screencast of this [page](./puppeteer.page.md).
+Captures a screencast of this [page](./puppeteer.page.md). Works in Chrome 153+.
+
+**Deprecated:**
+
+Use [Page.record()](./puppeteer.page.record.md) instead.
 
 **Remarks:**
 
@@ -998,7 +1100,7 @@ Captures a screenshot of this [page](./puppeteer.page.md).
 
 **Remarks:**
 
-While a screenshot is being taken in a [BrowserContext](./puppeteer.browsercontext.md), the following methods will automatically wait for the screenshot to finish to prevent interference with the screenshot process: [BrowserContext.newPage()](./puppeteer.browsercontext.newpage.md), [Browser.newPage()](./puppeteer.browser.newpage.md), [Page.close()](./puppeteer.page.close.md).
+While a screenshot is being taken in a [Browser](./puppeteer.browser.md), the following methods will automatically wait for the screenshot to finish to prevent interference with the screenshot process: [BrowserContext.newPage()](./puppeteer.browsercontext.newpage.md), [Browser.newPage()](./puppeteer.browser.newpage.md), [Page.close()](./puppeteer.page.close.md).
 
 Calling [Page.bringToFront()](./puppeteer.page.bringtofront.md) will not wait for existing screenshot operations.
 
@@ -1174,6 +1276,8 @@ Sets the page's geolocation.
 
 Consider using [BrowserContext.overridePermissions()](./puppeteer.browsercontext.overridepermissions.md) to grant permissions for the page to read its geolocation.
 
+Pass `null` to remove the geolocation override.
+
 </td></tr>
 <tr><td>
 
@@ -1259,6 +1363,17 @@ NOTE: in certain cases, setting viewport will reload the page in order to set th
 </td></tr>
 <tr><td>
 
+<span id="tabinfo">[tabInfo()](./puppeteer.page.tabinfo.md)</span>
+
+</td><td>
+
+</td><td>
+
+**_(Experimental)_** Returns information about the browser tab of this page. The result is a snapshot and is not updated when the tab changes.
+
+</td></tr>
+<tr><td>
+
 <span id="tap">[tap(selector)](./puppeteer.page.tap.md)</span>
 
 </td><td>
@@ -1286,7 +1401,7 @@ A target this page was created from.
 
 **Deprecated:**
 
-Use [Page.createCDPSession()](./puppeteer.page.createcdpsession.md) directly.
+To create CDP session use [Page.createCDPSession()](./puppeteer.page.createcdpsession.md) directly. To identify pages spawned by this one, use [PageEvent.Popup](./puppeteer.pageevent.md) event instead.
 
 </td></tr>
 <tr><td>
@@ -1302,6 +1417,17 @@ The page's title
 **Remarks:**
 
 Shortcut for [page.mainFrame().title()](./puppeteer.frame.title.md).
+
+</td></tr>
+<tr><td>
+
+<span id="triggerextensionaction">[triggerExtensionAction(extension)](./puppeteer.page.triggerextensionaction.md)</span>
+
+</td><td>
+
+</td><td>
+
+Triggers the default action of the specified extension for this page. This simulates clicking the extension's icon in the browser's toolbar.
 
 </td></tr>
 <tr><td>
@@ -1343,6 +1469,23 @@ Shortcut for [page.mainFrame().url()](./puppeteer.frame.url.md).
 Returns the current page viewport settings without checking the actual page viewport.
 
 This is either the viewport set with the previous [Page.setViewport()](./puppeteer.page.setviewport.md) call or the default viewport set via [ConnectOptions.defaultViewport](./puppeteer.connectoptions.md#defaultviewport).
+
+</td></tr>
+<tr><td>
+
+<span id="visualizeinput">[visualizeInput(options)](./puppeteer.page.visualizeinput.md)</span>
+
+</td><td>
+
+</td><td>
+
+**_(Experimental)_** Configures input visualization for all frames of this page, including frames that attach after this call. When click visualization is enabled, the browser draws a marker at the position of each click. The marker does not change the DOM, and it shows in screenshots and screencasts.
+
+Each call replaces the previous configuration for this page. To disable input visualization, pass `null`. Disconnecting from the browser also disables the visualization.
+
+**Remarks:**
+
+Only supported in Chrome with the CDP protocol. Requires a Chrome version that supports `Page.setInputVisualization`.
 
 </td></tr>
 <tr><td>
@@ -1455,6 +1598,8 @@ Optional Waiting Parameters have:
 
 - `timeout`: Maximum wait time in milliseconds, defaults to `30` seconds, pass `0` to disable the timeout. The default value can be changed by using the [Page.setDefaultTimeout()](./puppeteer.page.setdefaulttimeout.md) method.
 
+- `signal`: A signal object that allows you to cancel a waitForRequest call.
+
 </td></tr>
 <tr><td>
 
@@ -1469,6 +1614,8 @@ Optional Waiting Parameters have:
 Optional Parameter have:
 
 - `timeout`: Maximum wait time in milliseconds, defaults to `30` seconds, pass `0` to disable the timeout. The default value can be changed by using the [Page.setDefaultTimeout()](./puppeteer.page.setdefaulttimeout.md) method.
+
+- `signal`: A signal object that allows you to cancel a waitForResponse call.
 
 </td></tr>
 <tr><td>
@@ -1490,6 +1637,8 @@ The optional Parameter in Arguments `options` are:
 - `hidden`: Wait for element to not be found in the DOM or to be hidden, i.e. have `display: none` or `visibility: hidden` CSS properties. Defaults to `false`.
 
 - `timeout`: maximum time to wait for in milliseconds. Defaults to `30000` (30 seconds). Pass `0` to disable timeout. The default value can be changed by using the [Page.setDefaultTimeout()](./puppeteer.page.setdefaulttimeout.md) method.
+
+- `signal`: A signal object that allows you to cancel a waitForSelector call.
 
 </td></tr>
 <tr><td>

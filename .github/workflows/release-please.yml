@@ -1,7 +1,8 @@
 name: release-please
 
 # Declare default permissions as read only.
-permissions: read-all
+permissions:
+  contents: read
 on:
   push:
     branches:
@@ -11,7 +12,7 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           token: ${{ secrets.BROWSER_AUTOMATION_BOT_TOKEN }}
           config-file: release-please-config.json

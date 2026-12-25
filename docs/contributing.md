@@ -71,7 +71,7 @@ npm run build --watch --workspace <package> # e.g. puppeteer
 
 You have to only specify a single package to watch else things will not work as expected
 As stated above because of [wireit](https://github.com/google/wireit) when a change happens
-all dependencies will be build or rebuild (if needed).
+all dependencies will be built or rebuilt (if needed).
 
 ## Removing stale artifacts
 
@@ -90,7 +90,7 @@ npm run clean --workspace <package>
 
 Outside of `npm test`, there are several other
 [`npm` scripts](https://docs.npmjs.com/cli/using-npm/scripts) that are
-usually check through CI:
+usually checked through CI:
 
 - `test-install` - Tests whether `puppeteer` and `puppeteer-core` install
   properly and are functional.
@@ -112,7 +112,7 @@ runner in
 ### Unit tests
 
 Tests that only test code (without the running browser) are put next to the classes they test
-and run using the Node test runner (requires Node 20+):
+and run using the Node test runner (requires Node 22+):
 
 ```bash
 npm run unit
@@ -130,7 +130,7 @@ information on using pull requests.
 Our coding style is fully defined in
 [`eslint.config`](https://github.com/puppeteer/puppeteer/blob/main/eslint.config.mjs)
 ([ESLint](https://eslint.org/)) and
-[`.prettierrc.cjs`](https://github.com/puppeteer/puppeteer/blob/main/.prettierrc.cjs)
+[`prettier.config.js`](https://github.com/puppeteer/puppeteer/blob/main/prettier.config.js)
 ([Prettier](https://prettier.io)).
 
 Code is checked for PRs automatically and you can check your code
@@ -233,7 +233,7 @@ A barrier for introducing new installation dependencies is especially high:
   success.
 
 There are additional considerations for dependencies that are environment
-agonistic. See the
+agnostic. See the
 [`third_party/README.md`](https://github.com/puppeteer/puppeteer/blob/main/packages/puppeteer-core/third_party/README.md)
 for details.
 
@@ -261,7 +261,7 @@ See [Debugging Tips](https://pptr.dev/guides/debugging).
 
 ### Debugging Puppeteer tests via VSCode
 
-Copy the provided default `.vscode/launch.template.json` to `.vscode/launch.json` and then use the integrated VSCode debugger to debug test.
+Copy the provided default `.vscode/launch.template.json` to `.vscode/launch.json` and then use the integrated VSCode debugger to debug tests.
 
 Remember to build test before launching via:
 
@@ -279,7 +279,7 @@ The action has a manual trigger that can be found on the [Actions Tab](https://g
 ### Manual instructions
 
 You can run the [`tools/update_browser_revision.mjs`](https://github.com/puppeteer/puppeteer/blob/main/tools/update_browser_revision.mjs) locally
-and try see if any changes need to be committed.
+and try to see if any changes need to be committed.
 
 > Note: You may need to run `node --experimental-fetch tools/update_browser_revision.mjs` as the script relies on `fetch`
 
@@ -288,18 +288,16 @@ The following steps are manual version of the script above.
 1. Find a suitable Chrome `revision` and `version` via https://googlechromelabs.github.io/chrome-for-testing/ or https://chromiumdash.appspot.com/.
 2. Update `packages/puppeteer-core/src/revisions.ts` with the found `version`
    number.
-3. Update `versions.json` with the new Chrome-to-Puppeteer `version` mapping and
-   update `lastMaintainedChromeVersion` with the next one in from the list.
-4. Run `npm run check`. If it fails, update
+3. Run `npm run check`. If it fails, update
    `packages/puppeteer-core/package.json`
    with the expected `devtools-protocol` version and run `npm install` to generate an updated `package-lock.json`.
-5. Run `npm run clean`, `npm install` and `npm run build`.
-6. Run `npm test` and ensure that all tests pass. If a test fails,
+4. Run `npm run clean`, `npm install` and `npm run build`.
+5. Run `npm test` and ensure that all tests pass. If a test fails,
    [bisect](#bisecting-upstream-changes) the upstream cause of the failure, and
    either update the test expectations accordingly (if it was an intended
    change) or work around the changes in Puppeteer (if it’s not desirable to
    change Puppeteer’s observable behavior).
-7. Commit and push your changes and open a pull request. The commit message must
+6. Commit and push your changes and open a pull request. The commit message must
    contain the version in `Chrome <version>` format to ensure
    that [pptr.dev](https://pptr.dev/) can parse it correctly, e.g.
    `feat(chrome): roll to Chrome 90.0.4427.0`.
@@ -312,11 +310,11 @@ For bisecting Chrome/Chromium changes use https://www.chromium.org/developers/bi
 python3 <path-to-chromium-checkout>/tools/bisect-builds.py -g <known-good> -b <known-bad> -cft -v --verify-range --not-interactive -c "BINARY=%p npm run test:chrome:<test-type>"
 ```
 
-Or run the wrapper in `tools/bisect.mjs` that warps the above functionality for Puppeteer tests.
+Or run the wrapper in `npx puppeteer browsers bisect` that wraps the above functionality for Puppeteer tests.
 
 ```bash
 # From Puppeteer repo root
-node tools/bisect.mjs -g <known-good> -b <known-bad>
+npx puppeteer browsers bisect -g <known-good> -b <known-bad>
 ```
 
 ## Releasing to npm

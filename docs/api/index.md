@@ -108,6 +108,10 @@ The constructor for this class is marked as internal. Third-party code should no
 
 </td><td>
 
+**Remarks:**
+
+The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `Connection` class.
+
 </td></tr>
 <tr><td>
 
@@ -181,6 +185,15 @@ The constructor for this class is marked as internal. Third-party code should no
 </td></tr>
 <tr><td>
 
+<span id="elementcoverederror">[ElementCoveredError](./puppeteer.elementcoverederror.md)</span>
+
+</td><td>
+
+ElementCoveredError is thrown when [ElementHandle.click()](./puppeteer.elementhandle.click.md) finds that another element covers the click point, even after the element has been scrolled to the center of the viewport.
+
+</td></tr>
+<tr><td>
+
 <span id="elementhandle">[ElementHandle](./puppeteer.elementhandle.md)</span>
 
 </td><td>
@@ -224,6 +237,19 @@ The EventEmitter class that many Puppeteer classes extend.
 This allows you to listen to events that Puppeteer classes fire and act accordingly. Therefore you'll mostly use [on](./puppeteer.eventemitter.on.md) and [off](./puppeteer.eventemitter.off.md) to bind and unbind to event listeners.
 
 The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `EventEmitter` class.
+
+</td></tr>
+<tr><td>
+
+<span id="extension">[Extension](./puppeteer.extension.md)</span>
+
+</td><td>
+
+**_(Experimental)_** [Extension](./puppeteer.extension.md) represents a browser extension installed in the browser. It provides access to the extension's ID, name, and version, as well as methods for interacting with the extension's background workers and pages.
+
+**Remarks:**
+
+The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `Extension` class.
 
 </td></tr>
 <tr><td>
@@ -372,7 +398,13 @@ The constructor for this class is marked as internal. Third-party code should no
 
 Locators describe a strategy of locating objects and performing an action on them. If the action fails because the object is not ready for the action, the whole operation is retried. Various preconditions for a successful action are checked automatically.
 
+If the operation times out or is aborted, the error of the last failed attempt, if any, is included in the cause chain of the thrown error.
+
 See [https://pptr.dev/guides/page-interactions\#locators](https://pptr.dev/guides/page-interactions#locators) for details.
+
+**Remarks:**
+
+The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `Locator` class.
 
 </td></tr>
 <tr><td>
@@ -454,7 +486,7 @@ The constructor for this class is marked as internal. Third-party code should no
 
 Extends the main [Puppeteer](./puppeteer.puppeteer.md) class with Node specific behaviour for fetching and downloading browsers.
 
-If you're using Puppeteer in a Node environment, this is the class you'll get when you run `require('puppeteer')` (or the equivalent ES `import`).
+If you're using Puppeteer in a Node environment, this is the class you'll get when you run `import puppeteer from 'puppeteer'`.
 
 **Remarks:**
 
@@ -467,6 +499,32 @@ The constructor for this class is marked as internal. Third-party code should no
 </td></tr>
 <tr><td>
 
+<span id="realm">[Realm](./puppeteer.realm.md)</span>
+
+</td><td>
+
+**Remarks:**
+
+The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `Realm` class.
+
+</td></tr>
+<tr><td>
+
+<span id="remoteexception">[RemoteException](./puppeteer.remoteexception.md)</span>
+
+</td><td>
+
+A protocol-agnostic description of an uncaught exception thrown in a page or worker. Dispatched via the `exception` event on [Page](./puppeteer.page.md) and [WebWorker](./puppeteer.webworker.md).
+
+**Remarks:**
+
+Unlike the deprecated `pageerror` event, `RemoteException` does not reconstruct a Node.js `Error`. When the protocol supports it (CDP), it exposes the live remote exception value through [RemoteException.handle()](./puppeteer.remoteexception.handle.md).
+
+The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `RemoteException` class.
+
+</td></tr>
+<tr><td>
+
 <span id="screenrecorder">[ScreenRecorder](./puppeteer.screenrecorder.md)</span>
 
 </td><td>
@@ -474,6 +532,17 @@ The constructor for this class is marked as internal. Third-party code should no
 **Remarks:**
 
 The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `ScreenRecorder` class.
+
+</td></tr>
+<tr><td>
+
+<span id="screenrecording">[ScreenRecording](./puppeteer.screenrecording.md)</span>
+
+</td><td>
+
+**Remarks:**
+
+The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `ScreenRecording` class.
 
 </td></tr>
 <tr><td>
@@ -495,9 +564,21 @@ The constructor for this class is marked as internal. Third-party code should no
 
 </td><td>
 
-Target represents a [CDP target](https://chromedevtools.github.io/devtools-protocol/tot/Target/). In CDP a target is something that can be debugged such a frame, a page or a worker.
+Target represents a [CDP target](https://chromedevtools.github.io/devtools-protocol/tot/Target/). In CDP a target is something that can be debugged, such as a frame, a page or a worker.
 
 **Remarks:**
+
+With CDP, Puppeteer reports all targets that it attaches to. This includes `"tab"` targets and targets with a [subtype](./puppeteer.target.subtype.md), such as prerendered pages. Each tab has a `"tab"` target and a `"page"` target with the same URL. To find the target that shows the content of a tab, check the type and the subtype:
+
+```ts
+const target = await browser.waitForTarget(target => {
+  return (
+    target.type() === 'page' &&
+    !target.subtype() &&
+    target.url() === 'https://www.example.com/'
+  );
+});
+```
 
 The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `Target` class.
 
@@ -563,6 +644,45 @@ Puppeteer will throw this error if a method is not supported by the currently us
 </td></tr>
 <tr><td>
 
+<span id="webmcp">[WebMCP](./puppeteer.webmcp.md)</span>
+
+</td><td>
+
+**_(Experimental)_** The experimental WebMCP class provides an API for the WebMCP API.
+
+See the [WebMCP guide](https://pptr.dev/guides/webmcp) for more details.
+
+**Remarks:**
+
+The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `WebMCP` class.
+
+</td></tr>
+<tr><td>
+
+<span id="webmcptool">[WebMCPTool](./puppeteer.webmcptool.md)</span>
+
+</td><td>
+
+Represents a registered WebMCP tool available on the page.
+
+**Remarks:**
+
+The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `WebMCPTool` class.
+
+</td></tr>
+<tr><td>
+
+<span id="webmcptoolcall">[WebMCPToolCall](./puppeteer.webmcptoolcall.md)</span>
+
+</td><td>
+
+**Remarks:**
+
+The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `WebMCPToolCall` class.
+
+</td></tr>
+<tr><td>
+
 <span id="webworker">[WebWorker](./puppeteer.webworker.md)</span>
 
 </td><td>
@@ -590,6 +710,15 @@ Description
 
 </th></tr></thead>
 <tbody><tr><td>
+
+<span id="autofilladdressfield">[AutofillAddressField](./puppeteer.autofilladdressfield.md)</span>
+
+</td><td>
+
+Supported autofill address field names.
+
+</td></tr>
+<tr><td>
 
 <span id="browsercontextevent">[BrowserContextEvent](./puppeteer.browsercontextevent.md)</span>
 
@@ -633,6 +762,13 @@ All the events that a page instance may emit.
 <tr><td>
 
 <span id="targettype">[TargetType](./puppeteer.targettype.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="webworkerevent">[WebWorkerEvent](./puppeteer.webworkerevent.md)</span>
 
 </td><td>
 
@@ -707,13 +843,6 @@ Description
 </td></tr>
 <tr><td>
 
-<span id="autofilldata">[AutofillData](./puppeteer.autofilldata.md)</span>
-
-</td><td>
-
-</td></tr>
-<tr><td>
-
 <span id="bluetoothemulation">[BluetoothEmulation](./puppeteer.bluetoothemulation.md)</span>
 
 </td><td>
@@ -767,6 +896,19 @@ Represents the simulated bluetooth peripheral's manufacturer data.
 <span id="browserevents">[BrowserEvents](./puppeteer.browserevents.md)</span>
 
 </td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="callframe">[CallFrame](./puppeteer.callframe.md)</span>
+
+</td><td>
+
+A single location in the JavaScript stack.
+
+**Remarks:**
+
+Line and column numbers are 0-based and refer to the raw (possibly minified) script coordinates as reported by the browser.
 
 </td></tr>
 <tr><td>
@@ -968,6 +1110,13 @@ Device in a request prompt.
 </td></tr>
 <tr><td>
 
+<span id="extensioninstalloptions">[ExtensionInstallOptions](./puppeteer.extensioninstalloptions.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
 <span id="firefoxsettings">[FirefoxSettings](./puppeteer.firefoxsettings.md)</span>
 
 </td><td>
@@ -1010,9 +1159,45 @@ Device in a request prompt.
 </td></tr>
 <tr><td>
 
+<span id="getpwastateoptions">[GetPWAStateOptions](./puppeteer.getpwastateoptions.md)</span>
+
+</td><td>
+
+Options for [Browser.getPWAState()](./puppeteer.browser.getpwastate.md).
+
+</td></tr>
+<tr><td>
+
 <span id="gotooptions">[GoToOptions](./puppeteer.gotooptions.md)</span>
 
 </td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="heapsnapshotoptions">[HeapSnapshotOptions](./puppeteer.heapsnapshotoptions.md)</span>
+
+</td><td>
+
+Options for [Page.captureHeapSnapshot()](./puppeteer.page.captureheapsnapshot.md).
+
+</td></tr>
+<tr><td>
+
+<span id="inputvisualizationoptions">[InputVisualizationOptions](./puppeteer.inputvisualizationoptions.md)</span>
+
+</td><td>
+
+**_(Experimental)_** Options for [Browser.visualizeInput()](./puppeteer.browser.visualizeinput.md) and [Page.visualizeInput()](./puppeteer.page.visualizeinput.md).
+
+</td></tr>
+<tr><td>
+
+<span id="installpwaoptions">[InstallPWAOptions](./puppeteer.installpwaoptions.md)</span>
+
+</td><td>
+
+Options for [Browser.installPWA()](./puppeteer.browser.installpwa.md).
 
 </td></tr>
 <tr><td>
@@ -1027,6 +1212,15 @@ Device in a request prompt.
 <span id="internalnetworkconditions">[InternalNetworkConditions](./puppeteer.internalnetworkconditions.md)</span>
 
 </td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="issue">[Issue](./puppeteer.issue.md)</span>
+
+</td><td>
+
+The Issue interface represents a DevTools issue.
 
 </td></tr>
 <tr><td>
@@ -1072,7 +1266,32 @@ Generic launch options that can be passed when launching any browser.
 </td></tr>
 <tr><td>
 
+<span id="launchpwaoptions">[LaunchPWAOptions](./puppeteer.launchpwaoptions.md)</span>
+
+</td><td>
+
+Options for [Browser.launchPWA()](./puppeteer.browser.launchpwa.md).
+
+</td></tr>
+<tr><td>
+
+<span id="loadtargetoptions">[LoadTargetOptions](./puppeteer.loadtargetoptions.md)</span>
+
+</td><td>
+
+**_(Experimental)_** Options for [Target.load()](./puppeteer.target.load.md).
+
+</td></tr>
+<tr><td>
+
 <span id="locatorevents">[LocatorEvents](./puppeteer.locatorevents.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="locatorfilloptions">[LocatorFillOptions](./puppeteer.locatorfilloptions.md)</span>
 
 </td><td>
 
@@ -1144,6 +1363,15 @@ A media feature to emulate.
 </td></tr>
 <tr><td>
 
+<span id="networkrestrictions">[NetworkRestrictions](./puppeteer.networkrestrictions.md)</span>
+
+</td><td>
+
+**_(Experimental)_**
+
+</td></tr>
+<tr><td>
+
 <span id="newdocumentscriptevaluation">[NewDocumentScriptEvaluation](./puppeteer.newdocumentscriptevaluation.md)</span>
 
 </td><td>
@@ -1185,6 +1413,13 @@ Valid options to configure PDF generation via [Page.pdf()](./puppeteer.page.pdf.
 </td></tr>
 <tr><td>
 
+<span id="permissiondescriptor_2">[PermissionDescriptor\_2](./puppeteer.permissiondescriptor_2.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
 <span id="point">[Point](./puppeteer.point.md)</span>
 
 </td><td>
@@ -1201,9 +1436,27 @@ A bluetooth peripheral to be simulated.
 </td></tr>
 <tr><td>
 
+<span id="pwastate">[PWAState](./puppeteer.pwastate.md)</span>
+
+</td><td>
+
+The OS-integration state of an installed web app, returned by [Browser.getPWAState()](./puppeteer.browser.getpwastate.md).
+
+</td></tr>
+<tr><td>
+
 <span id="queryoptions">[QueryOptions](./puppeteer.queryoptions.md)</span>
 
 </td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="recordoptions">[RecordOptions](./puppeteer.recordoptions.md)</span>
+
+</td><td>
+
+**_(Experimental)_**
 
 </td></tr>
 <tr><td>
@@ -1247,7 +1500,7 @@ Required response data to fulfill a request with.
 </td></tr>
 <tr><td>
 
-<span id="screenorientation_2">[ScreenOrientation_2](./puppeteer.screenorientation_2.md)</span>
+<span id="screenorientation_2">[ScreenOrientation\_2](./puppeteer.screenorientation_2.md)</span>
 
 </td><td>
 
@@ -1277,6 +1530,13 @@ Represents a Node and the properties of it that are relevant to Accessibility.
 </td></tr>
 <tr><td>
 
+<span id="setcontentwaitforoptions">[SetContentWaitForOptions](./puppeteer.setcontentwaitforoptions.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
 <span id="snapshotoptions">[SnapshotOptions](./puppeteer.snapshotoptions.md)</span>
 
 </td><td>
@@ -1293,6 +1553,15 @@ WebDriver BiDi capabilities that are not set by Puppeteer itself.
 </td></tr>
 <tr><td>
 
+<span id="tabinfo">[TabInfo](./puppeteer.tabinfo.md)</span>
+
+</td><td>
+
+**_(Experimental)_** Information about the browser tab of a page. See [Page.tabInfo()](./puppeteer.page.tabinfo.md).
+
+</td></tr>
+<tr><td>
+
 <span id="touchhandle">[TouchHandle](./puppeteer.touchhandle.md)</span>
 
 </td><td>
@@ -1305,6 +1574,15 @@ The TouchHandle interface exposes methods to manipulate touches that have been s
 <span id="tracingoptions">[TracingOptions](./puppeteer.tracingoptions.md)</span>
 
 </td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="uninstallpwaoptions">[UninstallPWAOptions](./puppeteer.uninstallpwaoptions.md)</span>
+
+</td><td>
+
+Options for [Browser.uninstallPWA()](./puppeteer.browser.uninstallpwa.md).
 
 </td></tr>
 <tr><td>
@@ -1351,6 +1629,41 @@ The TouchHandle interface exposes methods to manipulate touches that have been s
 </td></tr>
 <tr><td>
 
+<span id="webmcptoolcallresult">[WebMCPToolCallResult](./puppeteer.webmcptoolcallresult.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="webmcptoolexecuteoptions">[WebMCPToolExecuteOptions](./puppeteer.webmcptoolexecuteoptions.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="webmcptoolsaddedevent">[WebMCPToolsAddedEvent](./puppeteer.webmcptoolsaddedevent.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="webmcptoolsremovedevent">[WebMCPToolsRemovedEvent](./puppeteer.webmcptoolsremovedevent.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="webworkerevents">[WebWorkerEvents](./puppeteer.webworkerevents.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
 <span id="windowbounds">[WindowBounds](./puppeteer.windowbounds.md)</span>
 
 </td><td>
@@ -1361,6 +1674,26 @@ The TouchHandle interface exposes methods to manipulate touches that have been s
 <span id="workareainsets">[WorkAreaInsets](./puppeteer.workareainsets.md)</span>
 
 </td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="writabledestination">[WritableDestination](./puppeteer.writabledestination.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="wsoptions">[WsOptions](./puppeteer.wsoptions.md)</span>
+
+</td><td>
+
+Options for the WebSocket connection to the browser.
+
+**Remarks:**
+
+Only used in the Node.js environment.
 
 </td></tr>
 </tbody></table>
@@ -1400,11 +1733,34 @@ Description
 </th></tr></thead>
 <tbody><tr><td>
 
-<span id="default_intercept_resolution_priority">[DEFAULT_INTERCEPT_RESOLUTION_PRIORITY](./puppeteer.default_intercept_resolution_priority.md)</span>
+<span id="asyncdisposesymbol">[asyncDisposeSymbol](./puppeteer.asyncdisposesymbol.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="debug_prefixes">[DEBUG\_PREFIXES](./puppeteer.debug_prefixes.md)</span>
+
+</td><td>
+
+**_(Experimental)_**
+
+</td></tr>
+<tr><td>
+
+<span id="default_intercept_resolution_priority">[DEFAULT\_INTERCEPT\_RESOLUTION\_PRIORITY](./puppeteer.default_intercept_resolution_priority.md)</span>
 
 </td><td>
 
 The default cooperative request interception resolution priority
+
+</td></tr>
+<tr><td>
+
+<span id="disposesymbol">[disposeSymbol](./puppeteer.disposesymbol.md)</span>
+
+</td><td>
 
 </td></tr>
 <tr><td>
@@ -1479,6 +1835,13 @@ Emulated bluetooth adapter state.
 </td></tr>
 <tr><td>
 
+<span id="autofilldata">[AutofillData](./puppeteer.autofilldata.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
 <span id="awaitable">[Awaitable](./puppeteer.awaitable.md)</span>
 
 </td><td>
@@ -1539,7 +1902,7 @@ Represents the cookie's 'Priority' status: https://tools.ietf.org/html/draft-wes
 </td></tr>
 <tr><td>
 
-<span id="cookiesamesite">[CookieSameSite](./puppeteer.cookiesamesite.md)</span>
+<span id="cookiesamesite_2">[CookieSameSite\_2](./puppeteer.cookiesamesite_2.md)</span>
 
 </td><td>
 
@@ -1560,6 +1923,15 @@ Represents the source scheme of the origin that originally set the cookie. A val
 <span id="createpageoptions">[CreatePageOptions](./puppeteer.createpageoptions.md)</span>
 
 </td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="debugprefix">[DebugPrefix](./puppeteer.debugprefix.md)</span>
+
+</td><td>
+
+**_(Experimental)_**
 
 </td></tr>
 <tr><td>
@@ -1652,6 +2024,13 @@ See individual properties for more information.
 </td></tr>
 <tr><td>
 
+<span id="headersinput">[HeadersInput](./puppeteer.headersinput.md)</span>
+
+</td><td>
+
+</td></tr>
+<tr><td>
+
 <span id="imageformat">[ImageFormat](./puppeteer.imageformat.md)</span>
 
 </td><td>
@@ -1685,6 +2064,24 @@ All the valid keys that can be passed to functions that take user input, such as
 <span id="locatorclickoptions">[LocatorClickOptions](./puppeteer.locatorclickoptions.md)</span>
 
 </td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="logger">[Logger](./puppeteer.logger.md)</span>
+
+</td><td>
+
+**_(Experimental)_** A logger factory function that receives a debug channel prefix and returns a [LoggerFunction](./puppeteer.loggerfunction.md) to emit logs for that channel, or `undefined` if logging is disabled for that channel.
+
+</td></tr>
+<tr><td>
+
+<span id="loggerfunction">[LoggerFunction](./puppeteer.loggerfunction.md)</span>
+
+</td><td>
+
+**_(Experimental)_** A function called by Puppeteer to output debug messages.
 
 </td></tr>
 <tr><td>
@@ -1756,6 +2153,17 @@ The sizes of each format are as follows:
 
 </td><td>
 
+**Deprecated:**
+
+in favor of .
+
+</td></tr>
+<tr><td>
+
+<span id="permissionstate_2">[PermissionState\_2](./puppeteer.permissionstate_2.md)</span>
+
+</td><td>
+
 </td></tr>
 <tr><td>
 
@@ -1783,6 +2191,15 @@ The sizes of each format are as follows:
 <span id="puppeteerlifecycleevent">[PuppeteerLifeCycleEvent](./puppeteer.puppeteerlifecycleevent.md)</span>
 
 </td><td>
+
+</td></tr>
+<tr><td>
+
+<span id="pwadisplaymode">[PWADisplayMode](./puppeteer.pwadisplaymode.md)</span>
+
+</td><td>
+
+If the user prefers opening an installed web app in a standalone window or in a browser tab.
 
 </td></tr>
 <tr><td>

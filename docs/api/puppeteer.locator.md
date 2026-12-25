@@ -6,6 +6,8 @@ sidebar_label: Locator
 
 Locators describe a strategy of locating objects and performing an action on them. If the action fails because the object is not ready for the action, the whole operation is retried. Various preconditions for a successful action are checked automatically.
 
+If the operation times out or is aborted, the error of the last failed attempt, if any, is included in the cause chain of the thrown error.
+
 See [https://pptr.dev/guides/page-interactions\#locators](https://pptr.dev/guides/page-interactions#locators) for details.
 
 ### Signature
@@ -15,6 +17,10 @@ export declare abstract class Locator<T> extends EventEmitter<LocatorEvents>
 ```
 
 **Extends:** [EventEmitter](./puppeteer.eventemitter.md)&lt;[LocatorEvents](./puppeteer.locatorevents.md)&gt;
+
+## Remarks
+
+The constructor for this class is marked as internal. Third-party code should not call the constructor directly or create subclasses that extend the `Locator` class.
 
 ## Properties
 
@@ -114,12 +120,12 @@ Clones the locator.
 
 </td><td>
 
-Fills out the input identified by the locator using the provided value. The type of the input is determined at runtime and the appropriate fill-out method is chosen based on the type. `contenteditable`, select, textarea and input elements are supported.
+Fills out the input identified by the locator using the provided value. The type of the input is determined at runtime and the appropriate fill-out method is chosen based on the type. `contenteditable`, select, textarea and input elements are supported. For checkboxes, radio buttons and switches specify a boolean value. Read-only elements and values the element does not accept are rejected without modifying the element.
 
 </td></tr>
 <tr><td>
 
-<span id="filter">[filter(predicate)](./puppeteer.locator.filter.md)</span>
+<span id="filter">[filter(predicate, args)](./puppeteer.locator.filter.md)</span>
 
 </td><td>
 
@@ -143,7 +149,7 @@ Hovers over the located element.
 </td></tr>
 <tr><td>
 
-<span id="map">[map(mapper)](./puppeteer.locator.map.md)</span>
+<span id="map">[map(mapper, args)](./puppeteer.locator.map.md)</span>
 
 </td><td>
 

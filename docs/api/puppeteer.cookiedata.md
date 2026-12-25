@@ -166,27 +166,6 @@ Cookie Priority. Supported only in Chrome.
 </td></tr>
 <tr><td>
 
-<span id="sameparty">sameParty</span>
-
-</td><td>
-
-`optional, deprecated`
-
-</td><td>
-
-boolean
-
-</td><td>
-
-**Deprecated:**
-
-Always set to false. Supported only in Chrome.
-
-</td><td>
-
-</td></tr>
-<tr><td>
-
 <span id="samesite">sameSite</span>
 
 </td><td>
@@ -195,7 +174,7 @@ Always set to false. Supported only in Chrome.
 
 </td><td>
 
-[CookieSameSite](./puppeteer.cookiesamesite.md)
+[CookieSameSite](./puppeteer.cookiesamesite_2.md)
 
 </td><td>
 

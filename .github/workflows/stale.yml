@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
 
 # Declare default permissions as read only.
-permissions: read-all
+permissions:
+  contents: read
 
 jobs:
   stale:
@@ -15,7 +16,7 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: actions/stale@997185467fa4f803885201cee163a9f38240193d # v10.1.1
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
         with:
           days-before-close: 7
           days-before-stale: 14
@@ -32,6 +33,8 @@ jobs:
             new issue and include a minimal reproducible example or
             other details that would allow us to reproduce it.
           stale-issue-label: 'unconfirmed'
-          exempt-issue-labels: 'confirmed,feature'
+          exempt-issue-labels: 'confirmed'
+          only-issue-types: 'bug'
           # PR settings
           days-before-pr-close: -1
+          stale-pr-label: stale

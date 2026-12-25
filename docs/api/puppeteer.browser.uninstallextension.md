@@ -4,13 +4,13 @@ sidebar_label: Browser.uninstallExtension
 
 # Browser.uninstallExtension() method
 
-Uninstalls an extension. In Chrome, this is only available if the browser was created using `pipe: true` and the `--enable-unsafe-extension-debugging` flag is set.
+Uninstalls an extension.
 
 ### Signature
 
 ```typescript
 class Browser {
-  abstract uninstallExtension(id: string): Promise<void>;
+  abstract uninstallExtension(extensionOrId: Extension | string): Promise<void>;
 }
 ```
 
@@ -31,13 +31,15 @@ Description
 </th></tr></thead>
 <tbody><tr><td>
 
-id
+extensionOrId
 
 </td><td>
 
-string
+[Extension](./puppeteer.extension.md) \| string
 
 </td><td>
+
+The [Extension](./puppeteer.extension.md) or the ID of the extension to uninstall.
 
 </td></tr>
 </tbody></table>

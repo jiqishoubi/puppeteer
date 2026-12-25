@@ -46,6 +46,7 @@ The locator automatically checks the following before clicking:
 - Waits for the element to become enabled.
 - Waits for the element to have a stable bounding box over two consecutive
   animation frames.
+- Retries the click if another element covers the click point.
 
 ### Filling out an input
 
@@ -120,23 +121,18 @@ The locator automatically checks the following before returning:
 
 Sometimes it is useful to wait for an arbitrary condition expressed as a
 JavaScript function. In this case, locator can be defined using a function
-instead of a selector. The following example waits until the MutationObserver
-detects a `HTMLCanvasElement` element appearing on the page. You can also call
-other locator functions such as `.click()` or `.fill()` on the function locator.
+instead of a selector. The following example waits until at least 3 paragraphs
+are present on the page, then extracts their text. You can also call locator
+functions such as `.click()` or `.fill()` instead of mapping elements to text.
 
 ```ts
-await page
+const paragraphs = await page
   .locator(() => {
-    return new Promise(res => {
-      const observer = new MutationObserver(records => {
-        for (const record of records) {
-          if (record.target instanceof HTMLCanvasElement) {
-            resolve(record.target);
-          }
-        }
-      });
-      observer.observe(document, {childList: true, subtree: true});
-    });
+    const paragraphs = document.querySelectorAll('p');
+
+    if (paragraphs.length >= 3) {
+      return [...paragraphs].map(p => p.textContent);
+    }
   })
   .wait();
 ```
@@ -145,12 +141,22 @@ await page
 
 The following example shows how to add extra conditions to the locator expressed
 as a JavaScript function. The button element will only be clicked if its
-`innerText` is 'My button'.
+`textContent` is 'My button'.
 
 ```ts
 await page
   .locator('button')
-  .filter(button => button.innerText === 'My button')
+  .filter(button => button.textContent === 'My button')
+  .click();
+```
+
+Since `.filter()`'s callback is executed in browser context, it doesn't have access to variables from the Node scope. You can pass arguments to the filter function:
+
+```ts
+const buttonName = 'My button';
+await page
+  .locator('button')
+  .filter((button, buttonName) => button.textContent === buttonName, buttonName)
   .click();
 ```
 
@@ -200,7 +206,9 @@ By default, locators inherit the timeout setting from the page. But it is
 possible to set the timeout on the per-locator basis. A
 [TimeoutError](https://pptr.dev/api/puppeteer.timeouterror) will be thrown if
 the element is not found or the preconditions are not met within the specified
-time period.
+time period. If an attempt failed, for example because another element covered
+the click point, the error of the last failed attempt is included in the cause
+chain of the TimeoutError.
 
 ```ts
 // Time out after 3 sec.
@@ -317,6 +325,27 @@ await page.locator(':scope >>> ::-p-text(Checkout \\(2 items\\))').click();
 // or use quotes escaping any quotes that are part of the search text ('He said: "Hello"').
 await page.locator(':scope >>> ::-p-text("He said: \\"Hello\\"")').click();
 ```
+
+#### Normalized text selectors (`-p-text-normalized`)
+
+Text selectors match the text exactly as it is in the DOM, including the line
+breaks and the indentation of the HTML source. Normalized text selectors work
+like text selectors but collapse each run of spaces, tabs and line breaks in the
+text of the elements into a single space before matching, so that the given text
+can be written with single spaces. Runs of spaces and tabs in the given text are
+collapsed the same way. Other whitespace, such as a non-breaking space
+(`&nbsp;`), is not collapsed.
+
+```ts
+// Click a button whose text is broken into two lines in the HTML source:
+// <button>Place
+//     order</button>
+await page.locator('::-p-text-normalized(Place order)').click();
+```
+
+Normalized text selectors use the text of the DOM nodes and not the rendered
+text. For example, a `<br>` element does not count as whitespace, and whitespace
+is also collapsed inside of elements that preserve it, such as `<pre>`.
 
 #### ARIA selectors (`-p-aria`)
 

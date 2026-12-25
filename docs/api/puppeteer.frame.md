@@ -181,6 +181,10 @@ If the given function returns a promise, then this method will wait till the pro
 
 Adds a `<script>` tag into the page with the desired url or content.
 
+**Remarks:**
+
+Rejects when the page's content security policy blocks an inline script, besides the usual errors for invalid options, an unreadable `path` or a failed `url` load. If JavaScript is disabled in the page, the call still resolves. Use [page.setBypassCSP(true)](./puppeteer.page.setbypasscsp.md) to bypass the page's CSP.
+
 </td></tr>
 <tr><td>
 
@@ -272,6 +276,17 @@ See [Page.evaluate()](./puppeteer.page.evaluate.md) for details.
 Behaves identically to [Page.evaluateHandle()](./puppeteer.page.evaluatehandle.md) except it's run within the context of this frame.
 
 See [Page.evaluateHandle()](./puppeteer.page.evaluatehandle.md) for details.
+
+</td></tr>
+<tr><td>
+
+<span id="extensionrealms">[extensionRealms()](./puppeteer.frame.extensionrealms.md)</span>
+
+</td><td>
+
+</td><td>
+
+Retrieves the list of extension execution realms associated with this frame. Extension execution realms are created by extension content scripts injected into the frame.
 
 </td></tr>
 <tr><td>
